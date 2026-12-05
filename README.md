@@ -2,6 +2,8 @@
 
 Watch your AI coding agents build your project in a local 3D village, then share it as a static 3D showcase.
 
+**Live demo:** [https://kalpeshattarde.github.io/ultronview/](https://kalpeshattarde.github.io/ultronview/) (a read-only 3D snapshot, nothing to install)
+
 UltronView turns a repository into an island village. Each building is an area of your code: its level tracks finished tasks, folder size adds floors and machinery, and checks light up at the Proving Ground. Every agent session is a robot. Claude Code, ChatGPT/Codex, Gemini, Antigravity, Cursor, Copilot, Aider and local LLMs such as Ollama all appear as robots that walk to the building they work on, weld, scan and draft. A robot flies next door when its agent touches a neighbour project. You get a **Realistic 3D** Three.js village with a **Classic 2D** fallback, an **Agents** org chart with a live communication graph, and a **Fleet** view.
 
 It is built for solo developers. It runs on your own computer (`127.0.0.1` only), needs Node.js 22+, and has no accounts, no telemetry and no external network requests. Three.js ships with it.
