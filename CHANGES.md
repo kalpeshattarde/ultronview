@@ -4,6 +4,14 @@ Chronological record of work across both **Claude Code (`[claude-code]`)** and *
 
 ---
 
+## Live Demo on GitHub Pages (`[claude-code]`, 2026-12-05)
+- **Workflow:** `.github/workflows/pages.yml` ("Live demo (GitHub Pages)") runs on each push to `main` and on demand. It installs from the lockfile (`npm ci --omit=dev`), runs `node bin/avw.mjs export --project examples --demo` from the repository itself (no npm registry), and deploys the folder with `actions/upload-pages-artifact@v5` and `actions/deploy-pages@v5`.
+- **Address:** `https://kalpeshattarde.github.io/ultronview/`, a read-only 3D snapshot of the scripted demo village.
+- **Checked locally:** the same export, served under `/ultronview/`, loads 45 files with no 404s in headless Edge; it renders the WebGL2 village with the "Demo snapshot" pill and the read-only note, shows no Command Composer, and never asks for `./state`, `./stream` or `./control/*`.
+- **Repository:** `origin` now points at `https://github.com/kalpeshattarde/ultronview.git`.
+
+---
+
 ## Start Help: "127.0.0.1 refused to connect" (`[claude-code]`, 2026-12-05)
 - **Cause:** the browser shows this when nothing serves the village's address: UltronView is not running on that computer, it stopped when its window closed, or `npx ultronview` could not fetch the package. Before `ultronview` is on npm, `npx ultronview` answers E404 on every computer, except inside a clone of this repository, where npx runs the clone's own copy.
 - **CLI:** `serve`, `demo` and the bare command print "Keep this window open: the village runs only while this command does." under the address, in the same write.
