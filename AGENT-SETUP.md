@@ -1,6 +1,6 @@
 # Agent Setup Guide (UltronView)
 
-UltronView watches **all** AI coding assistants simultaneously—via native Claude Code hooks, universal CLI telemetry (`ultronview emit` / `POST /events`), git commit signatures, and live file modification scans.
+UltronView watches **all** AI coding assistants simultaneously—via opt-in project hooks for **Claude Code, Cursor, Antigravity, and Codex** (`hooks install` or `quickstart`), universal CLI telemetry (`ultronview emit` / `POST /events`), git commit signatures, and live file modification scans.
 
 ---
 
@@ -14,27 +14,37 @@ UltronView watches **all** AI coding assistants simultaneously—via native Clau
 
 ---
 
-## 2. Claude Code Integration (Automatic Hooks)
+## 2. Project Hooks (Claude Code, Cursor, Antigravity, Codex)
 
-Install the native `.claude/settings.local.json` hook for any target repository without modifying `.claude/settings.json`:
+Hooks are opt-in. `ultronview hooks install` (or `ultronview quickstart`) writes them; `ultronview`, `serve` and `ensure` never write hook files, and print the install command when the watched project has none. Existing settings and `.claude/settings.json` are never touched:
+
+- **Claude Code:** `.claude/settings.local.json`
+- **Cursor:** `.cursor/hooks.json`
+- **Antigravity:** `.agents/hooks.json` (a block named `ultronview`; loads once the folder is trusted). Antigravity blocks tool calls when a PreToolUse hook cannot run, so run `hooks remove` before uninstalling or moving UltronView.
+- **Codex:** `.codex/hooks.json` (on by default in Codex 0.145 and later; review and trust new hooks with `/hooks`)
+
+Each file holds the absolute path of UltronView's hook script on this computer, so keep these files out of commits (add them to the project's `.gitignore`).
 
 ```bash
-# Install event streaming hooks only
+# Install event streaming hooks for all 4 tools
 ultronview hooks install --project /path/to/your-repo
 
 # Install hooks + automatic background server startup on SessionStart (--autostart)
 ultronview hooks install --project /path/to/your-repo --autostart
+
+# Install or remove for a single provider (--provider claude|cursor|antigravity|codex)
+ultronview hooks install --project /path/to/your-repo --provider cursor
 
 # Remove UltronView hooks cleanly
 ultronview hooks remove --project /path/to/your-repo
 ```
 
 ### How Hook Detection Works (`src/hook.mjs` & `src/install-hooks.mjs`)
-- Hook events subscribed: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `SubagentStop`, `Stop`, `PreCompact`, `SessionEnd`.
-- Existing settings in `.claude/settings.local.json` are preserved; `LEGACY_MARKERS` upgrades older paths (`agent-village/hook.mjs`, `agents-virtual-world/src/hook.mjs`, `ultronsworld/src/hook.mjs`, `ultronview/src/hook.mjs`).
-- `--autostart` spawns `ultronview ensure` detached at most once per `10,000 ms` cooldown per project key and **always exits `0`** so Claude Code is never blocked when the visualizer is stopped.
+- Hook events subscribed: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `SubagentStop`, `Stop`, `PreCompact`, `SessionEnd` (mapped cleanly to each tool's native schema, e.g. Cursor's `sessionStart`/`preToolUse`/`postToolUse`/`stop` and Antigravity's `SessionStart`/`PreToolUse`/`PostToolUse`/`Stop`).
+- Existing settings and custom hooks are preserved; `LEGACY_MARKERS` upgrades older paths (`agent-village/hook.mjs`, `agents-virtual-world/src/hook.mjs`, `ultronsworld/src/hook.mjs`, `ultronview/src/hook.mjs`).
+- `--autostart` spawns `ultronview serve` detached at most once per `10,000 ms` cooldown per project key and **always exits `0`** (or fail-open JSON `{}` / `allow` for Antigravity and Cursor) so agents are never blocked when the visualizer is stopped.
 - A file outside the project but inside a **neighbour village** the same server shows is sent as that village's hashed key and the path inside it (`target`), so the robot flies over to work there. Folder names and absolute paths are never sent.
-- **Command Composer notes:** at a lead agent's `PostToolUse` and `Stop`, the hook asks the village for a waiting note, sending a fresh random nonce. The note comes back signed with the key in `~/.ultronview/steer.key` (a key an older install left in `~/.agent-village` is still read); the hook checks the signature and prints `{"decision":"block","reason":"<note>"}`, which Claude Code hands to the agent. A note with a bad signature is ignored. Helpers never take their lead's notes.
+- **Command Composer notes:** at a Claude Code lead agent's `PostToolUse` and `Stop`, the hook asks the village for a waiting note, sending a fresh random nonce. The note comes back signed with the key in `~/.ultronview/steer.key` (a key an older install left in `~/.agent-village` is still read); the hook checks the signature and prints `{"decision":"block","reason":"<note>"}`, which Claude Code hands to the agent. A note with a bad signature is ignored. Helpers never take their lead's notes.
 - **`AVW_SESSION`:** a run the village starts from the Command Composer carries `AVW_SESSION` (and `AVW_PORT`). The hook reports under that session, so the run's events land on the robot the village already shows for it.
 
 ---

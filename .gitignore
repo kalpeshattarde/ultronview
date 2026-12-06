@@ -5,6 +5,9 @@ coverage/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+.cursor/hooks.json
+.agents/hooks.json
+.codex/hooks.json
 
 # Blender build output (tools/blender/build_prime_unit.py)
 tools/blender/out/

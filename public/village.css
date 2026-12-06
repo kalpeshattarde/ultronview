@@ -2,91 +2,108 @@
    No gradients, no emoji, no external fonts. Supports Day/Night mode and Full-Screen Village-only mode. */
 
 :root {
-  --v-bg: hsl(40 20% 96%);
-  --v-surface: hsl(0 0% 100%);
-  --v-ink: hsl(220 12% 10%);
-  --v-ink-2: hsl(220 10% 24%);
-  --v-muted: hsl(220 6% 36%);
-  --v-line: hsl(40 12% 80%);
-  --v-focus: hsl(215 90% 40%);
-  --v-accent: hsl(215 75% 38%);
+  /* Precision Steel & Crimson — Day (Brushed Titanium & Telemetry Cyan/Crimson) */
+  --v-bg: hsl(216 20% 93%);
+  --v-surface: hsl(216 28% 98%);
+  --v-surface-2: hsl(216 18% 89%);
+  --v-ink: hsl(222 26% 11%);
+  --v-ink-2: hsl(220 16% 27%);
+  --v-muted: hsl(218 12% 40%);
+  --v-line: hsl(216 16% 80%);
+  --v-focus: hsl(204 94% 42%);
+  --v-accent: hsl(208 86% 40%);
   --v-on-accent: hsl(0 0% 100%);
-  --v-glass: hsl(0 0% 100% / 0.8);
-  --v-glass-line: hsl(220 25% 20% / 0.14);
-  --v-glass-hover: hsl(220 25% 20% / 0.08);
-  --v-shadow: hsl(220 30% 12% / 0.16);
-  --v-shadow-soft: hsl(220 30% 12% / 0.1);
-  --v-hint-bg: hsl(222 30% 10% / 0.66);
-  --v-hint-ink: hsl(0 0% 100%);
+  --v-crimson: hsl(352 78% 44%);
+  --v-crimson-soft: hsl(352 72% 94%);
+  --v-glass: hsl(216 28% 98% / 0.84);
+  --v-glass-line: hsl(220 26% 20% / 0.16);
+  --v-glass-hover: hsl(210 30% 24% / 0.08);
+  --v-shadow: hsl(222 36% 10% / 0.16);
+  --v-shadow-soft: hsl(222 36% 10% / 0.09);
+  --v-hint-bg: hsl(222 28% 10% / 0.78);
+  --v-hint-ink: hsl(214 30% 96%);
+  --v-3d-bg: hsl(210 38% 76%);
 
-  --tone-ok: hsl(150 80% 26%);
-  --tone-ok-soft: hsl(150 50% 90%);
-  --tone-stop: hsl(352 70% 40%);
-  --tone-stop-soft: hsl(352 80% 94%);
-  --tone-warn: hsl(36 90% 40%);
-  --tone-warn-soft: hsl(42 95% 88%);
-  --tone-run: hsl(215 75% 38%);
-  --tone-run-soft: hsl(215 80% 94%);
-  --tone-ag: hsl(300 40% 42%);
-  --tone-ag-soft: hsl(300 50% 94%);
-  --tone-muted: hsl(220 6% 40%);
-  --tone-muted-soft: hsl(220 10% 93%);
+  --tone-ok: hsl(156 76% 28%);
+  --tone-ok-soft: hsl(156 48% 90%);
+  --tone-stop: hsl(352 78% 43%);
+  --tone-stop-soft: hsl(352 78% 94%);
+  --tone-warn: hsl(34 90% 34%);
+  --tone-warn-soft: hsl(38 92% 89%);
+  --tone-run: hsl(206 88% 38%);
+  --tone-run-soft: hsl(206 78% 93%);
+  --tone-ag: hsl(286 52% 44%);
+  --tone-ag-soft: hsl(286 54% 94%);
+  --tone-muted: hsl(218 10% 42%);
+  --tone-muted-soft: hsl(216 16% 90%);
 
-  /* Canvas world (Day) */
-  --v-grass: hsl(96 38% 74%);
-  --v-grass-alt: hsl(96 34% 69%);
-  --v-grid: hsl(100 20% 45%);
-  --v-path: hsl(38 40% 80%);
-  --v-water: hsl(197 60% 72%);
-  --v-water-dark: hsl(200 55% 48%);
-  --v-water-hi: hsl(195 85% 88%);
-  --v-wall: hsl(36 30% 86%);
-  --v-wall-dark: hsl(36 22% 74%);
-  --v-wall-top: hsl(40 35% 93%);
-  --v-roof: hsl(12 55% 46%);
-  --v-roof-dark: hsl(12 50% 36%);
-  --v-stone: hsl(220 8% 80%);
-  --v-stone-dark: hsl(220 8% 62%);
-  --v-wood: hsl(28 45% 36%);
-  --v-sand: hsl(44 55% 80%);
-  --v-earth: hsl(30 28% 58%);
-  --v-earth-dark: hsl(28 26% 42%);
-  --v-metal-hi: hsl(215 16% 84%);
-  --v-metal: hsl(218 14% 62%);
-  --v-metal-dark: hsl(220 16% 36%);
-  --v-tree: hsl(120 35% 52%);
-  --v-awning-a: hsl(4 70% 55%);
-  --v-awning-b: hsl(40 20% 97%);
-  --v-dark: hsl(220 15% 22%);
-  --v-glow: hsl(46 100% 52%);
-  --v-win-lit: hsl(44 96% 64%);
-  --v-skin: hsl(28 50% 82%);
-  --v-ok: hsl(150 70% 34%);
-  --v-warn: hsl(38 95% 50%);
-  --v-stop: hsl(352 75% 42%);
-  --v-run: hsl(215 75% 38%);
-  --v-heat: hsl(172 70% 36%);
+  /* Floating 3D HUD labels (high-contrast machined gunmetal over 3D viewport) */
+  --v-l3d-bg: hsl(222 24% 9% / 0.82);
+  --v-l3d-line: hsl(214 30% 72% / 0.28);
+  --v-l3d-ink: hsl(214 28% 96%);
+  --v-l3d-sub: hsl(214 20% 76%);
+  --v-l3d-bld-bg: hsl(220 20% 12% / 0.78);
+  --v-l3d-focus-bg: hsl(216 42% 16% / 0.92);
+  --v-l3d-focus-line: hsl(200 95% 62%);
+  --v-l3d-founder-bg: hsl(222 24% 11% / 0.88);
+  --v-l3d-founder-line: hsl(42 94% 62% / 0.85);
+  --v-l3d-founder-ink: hsl(42 98% 72%);
+
+  /* Canvas world (Day — Coastal Slate, Precision Steel & Crimson Oxide) */
+  --v-grass: hsl(136 28% 70%);
+  --v-grass-alt: hsl(136 25% 65%);
+  --v-grid: hsl(148 18% 42%);
+  --v-path: hsl(216 14% 82%);
+  --v-water: hsl(198 58% 64%);
+  --v-water-dark: hsl(204 58% 42%);
+  --v-water-hi: hsl(195 88% 86%);
+  --v-wall: hsl(216 18% 86%);
+  --v-wall-dark: hsl(218 16% 74%);
+  --v-wall-top: hsl(216 22% 94%);
+  --v-roof: hsl(352 54% 44%);
+  --v-roof-dark: hsl(352 52% 33%);
+  --v-stone: hsl(218 12% 78%);
+  --v-stone-dark: hsl(220 14% 58%);
+  --v-wood: hsl(22 28% 36%);
+  --v-sand: hsl(214 18% 84%);
+  --v-earth: hsl(218 16% 50%);
+  --v-earth-dark: hsl(220 18% 36%);
+  --v-metal-hi: hsl(215 22% 86%);
+  --v-metal: hsl(218 16% 58%);
+  --v-metal-dark: hsl(222 20% 30%);
+  --v-tree: hsl(144 34% 44%);
+  --v-awning-a: hsl(352 72% 48%);
+  --v-awning-b: hsl(216 24% 96%);
+  --v-dark: hsl(222 24% 16%);
+  --v-glow: hsl(42 98% 54%);
+  --v-win-lit: hsl(42 96% 64%);
+  --v-skin: hsl(28 45% 80%);
+  --v-ok: hsl(156 72% 34%);
+  --v-warn: hsl(36 94% 50%);
+  --v-stop: hsl(352 78% 45%);
+  --v-run: hsl(206 88% 40%);
+  --v-heat: hsl(174 74% 36%);
 
   /* AI Provider tokens */
-  --v-lead: hsl(215 75% 38%);
-  --v-sub: hsl(165 60% 30%);
-  --v-ag: hsl(300 40% 42%);
+  --v-lead: hsl(206 88% 42%);
+  --v-sub: hsl(165 62% 32%);
+  --v-ag: hsl(286 52% 44%);
   --v-openai: hsl(160 72% 36%);
-  --v-gemini: hsl(205 85% 48%);
-  --v-cursor: hsl(245 55% 50%);
-  --v-local: hsl(28 75% 44%);
-  --v-copilot: hsl(220 65% 46%);
-  --v-aider: hsl(335 65% 46%);
+  --v-gemini: hsl(202 88% 46%);
+  --v-cursor: hsl(245 58% 52%);
+  --v-local: hsl(26 78% 46%);
+  --v-copilot: hsl(218 70% 48%);
+  --v-aider: hsl(346 72% 46%);
 
   /* Squad district accent tokens */
-  --v-sq-1: hsl(210 65% 46%);
-  --v-sq-2: hsl(28 75% 48%);
-  --v-sq-3: hsl(165 55% 38%);
-  --v-sq-4: hsl(265 48% 52%);
-  --v-sq-5: hsl(38 82% 46%);
-  --v-sq-6: hsl(190 65% 40%);
-  --v-sq-7: hsl(352 65% 46%);
-  --v-sq-8: hsl(130 48% 40%);
+  --v-sq-1: hsl(206 78% 46%);
+  --v-sq-2: hsl(28 80% 48%);
+  --v-sq-3: hsl(166 58% 38%);
+  --v-sq-4: hsl(265 52% 54%);
+  --v-sq-5: hsl(40 86% 46%);
+  --v-sq-6: hsl(190 70% 40%);
+  --v-sq-7: hsl(352 74% 48%);
+  --v-sq-8: hsl(142 52% 38%);
 
   color-scheme: light;
   font-family: system-ui, "Segoe UI", Arial, sans-serif;
@@ -95,65 +112,70 @@
 }
 
 :root[data-theme="night"] {
-  --v-bg: hsl(224 24% 11%);
-  --v-surface: hsl(224 22% 16%);
-  --v-ink: hsl(216 25% 94%);
-  --v-ink-2: hsl(216 18% 82%);
-  --v-muted: hsl(218 14% 66%);
-  --v-line: hsl(224 18% 28%);
-  --v-focus: hsl(200 92% 62%);
-  --v-accent: hsl(210 85% 62%);
-  --v-on-accent: hsl(224 30% 10%);
-  --v-glass: hsl(224 28% 13% / 0.8);
-  --v-glass-line: hsl(216 40% 85% / 0.14);
-  --v-glass-hover: hsl(216 40% 85% / 0.1);
-  --v-shadow: hsl(224 50% 3% / 0.45);
-  --v-shadow-soft: hsl(224 50% 3% / 0.3);
-  --v-hint-bg: hsl(224 30% 4% / 0.72);
-  --v-hint-ink: hsl(216 25% 94%);
+  /* Precision Steel & Crimson — Night (Anodized Gunmetal & Luminous Telemetry) */
+  --v-bg: hsl(222 22% 8%);
+  --v-surface: hsl(222 20% 13%);
+  --v-surface-2: hsl(222 22% 10%);
+  --v-ink: hsl(214 28% 95%);
+  --v-ink-2: hsl(216 18% 80%);
+  --v-muted: hsl(216 13% 64%);
+  --v-line: hsl(222 18% 23%);
+  --v-focus: hsl(196 95% 60%);
+  --v-accent: hsl(200 92% 58%);
+  --v-on-accent: hsl(222 32% 8%);
+  --v-crimson: hsl(354 88% 60%);
+  --v-crimson-soft: hsl(354 50% 20%);
+  --v-glass: hsl(222 24% 10% / 0.84);
+  --v-glass-line: hsl(214 35% 85% / 0.14);
+  --v-glass-hover: hsl(214 35% 85% / 0.1);
+  --v-shadow: hsl(224 50% 2% / 0.55);
+  --v-shadow-soft: hsl(224 50% 2% / 0.35);
+  --v-hint-bg: hsl(222 28% 5% / 0.84);
+  --v-hint-ink: hsl(214 28% 95%);
+  --v-3d-bg: hsl(224 44% 7%);
 
-  --tone-ok: hsl(150 65% 52%);
-  --tone-ok-soft: hsl(150 40% 20%);
-  --tone-stop: hsl(352 75% 62%);
-  --tone-stop-soft: hsl(352 45% 22%);
-  --tone-warn: hsl(40 90% 56%);
-  --tone-warn-soft: hsl(38 45% 22%);
-  --tone-run: hsl(210 85% 62%);
-  --tone-run-soft: hsl(215 45% 22%);
-  --tone-ag: hsl(295 62% 68%);
-  --tone-ag-soft: hsl(295 36% 24%);
-  --tone-muted: hsl(220 12% 64%);
-  --tone-muted-soft: hsl(224 18% 22%);
+  --tone-ok: hsl(156 72% 52%);
+  --tone-ok-soft: hsl(156 42% 18%);
+  --tone-stop: hsl(354 88% 62%);
+  --tone-stop-soft: hsl(354 48% 20%);
+  --tone-warn: hsl(38 94% 58%);
+  --tone-warn-soft: hsl(36 48% 20%);
+  --tone-run: hsl(200 92% 60%);
+  --tone-run-soft: hsl(206 50% 20%);
+  --tone-ag: hsl(290 70% 68%);
+  --tone-ag-soft: hsl(290 38% 22%);
+  --tone-muted: hsl(218 12% 64%);
+  --tone-muted-soft: hsl(222 18% 20%);
 
-  /* Canvas world (Night) */
-  --v-grass: hsl(145 22% 20%);
-  --v-grass-alt: hsl(145 20% 17%);
-  --v-grid: hsl(155 18% 28%);
-  --v-path: hsl(222 16% 28%);
-  --v-water: hsl(208 48% 28%);
-  --v-water-dark: hsl(210 50% 42%);
-  --v-water-hi: hsl(196 72% 66%);
-  --v-wall: hsl(224 16% 36%);
-  --v-wall-dark: hsl(224 18% 26%);
-  --v-wall-top: hsl(224 16% 42%);
-  --v-roof: hsl(14 48% 36%);
-  --v-roof-dark: hsl(14 45% 26%);
-  --v-stone: hsl(222 14% 40%);
-  --v-stone-dark: hsl(222 16% 28%);
-  --v-wood: hsl(28 32% 26%);
-  --v-sand: hsl(38 22% 30%);
-  --v-earth: hsl(224 20% 24%);
-  --v-earth-dark: hsl(224 22% 17%);
-  --v-metal-hi: hsl(216 20% 72%);
-  --v-metal: hsl(220 18% 46%);
-  --v-metal-dark: hsl(224 20% 24%);
-  --v-tree: hsl(136 30% 30%);
-  --v-awning-a: hsl(4 55% 42%);
-  --v-awning-b: hsl(220 16% 48%);
-  --v-dark: hsl(222 25% 14%);
-  --v-glow: hsl(46 98% 60%);
-  --v-win-lit: hsl(44 98% 66%);
-  --v-heat: hsl(172 75% 52%);
+  /* Canvas world (Night — Moonlit Slate, Gunmetal & Crimson Oxide) */
+  --v-grass: hsl(168 20% 17%);
+  --v-grass-alt: hsl(168 18% 14%);
+  --v-grid: hsl(178 18% 25%);
+  --v-path: hsl(222 18% 25%);
+  --v-water: hsl(212 46% 24%);
+  --v-water-dark: hsl(210 52% 38%);
+  --v-water-hi: hsl(194 82% 66%);
+  --v-wall: hsl(222 18% 34%);
+  --v-wall-dark: hsl(222 20% 24%);
+  --v-wall-top: hsl(222 18% 40%);
+  --v-roof: hsl(352 54% 36%);
+  --v-roof-dark: hsl(352 52% 26%);
+  --v-stone: hsl(220 14% 38%);
+  --v-stone-dark: hsl(222 16% 26%);
+  --v-wood: hsl(24 22% 24%);
+  --v-sand: hsl(220 18% 28%);
+  --v-earth: hsl(222 22% 20%);
+  --v-earth-dark: hsl(224 24% 14%);
+  --v-metal-hi: hsl(215 24% 76%);
+  --v-metal: hsl(220 18% 44%);
+  --v-metal-dark: hsl(222 22% 21%);
+  --v-tree: hsl(152 28% 26%);
+  --v-awning-a: hsl(352 66% 44%);
+  --v-awning-b: hsl(220 16% 46%);
+  --v-dark: hsl(224 28% 10%);
+  --v-glow: hsl(42 98% 60%);
+  --v-win-lit: hsl(40 96% 64%);
+  --v-heat: hsl(174 78% 52%);
 
   color-scheme: dark;
 }
@@ -214,6 +236,7 @@ h2 {
   align-items: center;
   padding: 8px 16px;
   background: var(--v-surface);
+  border-top: 2px solid var(--v-crimson);
   border-bottom: 1px solid var(--v-line);
 }
 
@@ -299,7 +322,7 @@ h2 {
   padding: 3px;
   border: 1px solid var(--v-line);
   border-radius: 10px;
-  background: var(--v-bg);
+  background: var(--v-surface-2);
 }
 
 .tab {
@@ -323,7 +346,9 @@ h2 {
   background: var(--v-surface);
   color: var(--v-ink);
   border-color: var(--v-line);
-  box-shadow: 0 1px 3px var(--v-shadow-soft);
+  box-shadow:
+    inset 0 -2px 0 var(--v-crimson),
+    0 1px 3px var(--v-shadow-soft);
 }
 
 .pill {
@@ -331,7 +356,7 @@ h2 {
   align-items: center;
   gap: 6px;
   padding: 2px 10px;
-  border: 1px solid var(--v-ink);
+  border: 1px solid var(--v-line);
   border-radius: 999px;
   font-weight: 600;
   font-size: 0.82rem;
@@ -389,7 +414,7 @@ h2 {
   gap: 6px;
   min-height: 34px;
   padding: 5px 11px;
-  border: 1px solid var(--v-ink);
+  border: 1px solid var(--v-line);
   border-radius: 8px;
   background: var(--v-surface);
   color: var(--v-ink);
@@ -400,6 +425,7 @@ h2 {
 
 .btn:hover {
   background: var(--tone-muted-soft);
+  border-color: var(--v-muted);
 }
 
 .btn-sm {
@@ -421,9 +447,14 @@ h2 {
   padding: 0;
 }
 
-.btn-ghost {
+.btn-ghost,
+.btn-ghost:hover {
   border-color: transparent;
   background: transparent;
+}
+
+.btn-ghost:hover {
+  background: var(--tone-muted-soft);
 }
 
 .icon {
@@ -641,7 +672,7 @@ body[data-fullscreen="true"] .hud-tr {
   padding: 3px;
   border: 1px solid var(--v-line);
   border-radius: 10px;
-  background: var(--v-bg);
+  background: var(--v-surface-2);
 }
 
 .seg-group .btn {
@@ -652,6 +683,7 @@ body[data-fullscreen="true"] .hud-tr {
 
 .seg-group .btn:hover {
   background: var(--tone-muted-soft);
+  border-color: transparent;
 }
 
 .seg-group .btn[aria-pressed="true"] {
@@ -999,6 +1031,7 @@ body[data-fullscreen="true"] .hud-tr {
 }
 
 .insp-actions .btn-primary:hover {
+  border-color: var(--tone-run);
   background: var(--tone-run);
   filter: brightness(1.1);
 }
@@ -1038,7 +1071,7 @@ body[data-fullscreen="true"] .hud-tr {
 }
 
 .needle-n {
-  fill: var(--v-stop);
+  fill: var(--v-crimson);
 }
 
 .needle-s {
@@ -1199,7 +1232,7 @@ body[data-fullscreen="true"] .hud-tr {
   margin-left: auto;
   padding: 0 8px;
   border-radius: 999px;
-  background: var(--tone-muted-soft);
+  background: var(--v-surface-2);
   color: var(--v-ink-2);
   font-size: 0.75rem;
   font-weight: 700;
@@ -1435,11 +1468,7 @@ body[data-fullscreen="true"] .hud-tr {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: hsl(205 45% 78%);
-}
-
-:root[data-theme="night"] .village3d {
-  background: hsl(226 50% 7%);
+  background: var(--v-3d-bg);
 }
 
 .village3d[hidden] {
@@ -1480,10 +1509,10 @@ body[data-fullscreen="true"] .hud-tr {
   gap: 5px;
   max-width: 260px;
   padding: 2px 8px;
-  border: 1px solid hsl(215 30% 70% / 0.35);
+  border: 1px solid var(--v-l3d-line);
   border-radius: 999px;
-  background: hsl(222 30% 9% / 0.74);
-  color: hsl(210 30% 96%);
+  background: var(--v-l3d-bg);
+  color: var(--v-l3d-ink);
   font-size: 0.74rem;
   line-height: 1.35;
   white-space: nowrap;
@@ -1498,7 +1527,7 @@ body[data-fullscreen="true"] .hud-tr {
 
 .l3d-sub,
 .l3d-role {
-  color: hsl(210 20% 78%);
+  color: var(--v-l3d-sub);
   font-weight: 500;
 }
 
@@ -1506,43 +1535,43 @@ body[data-fullscreen="true"] .hud-tr {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: hsl(210 10% 62%);
+  background: hsl(215 12% 62%);
 }
 
 .l3d-bot.st-working .l3d-dot {
-  background: hsl(150 80% 52%);
+  background: hsl(156 78% 54%);
 }
 
 .l3d-bot.st-waiting .l3d-dot {
-  background: hsl(40 95% 56%);
+  background: hsl(38 95% 58%);
 }
 
 .l3d-bot.st-blocked .l3d-dot,
 .l3d-bot.st-stuck .l3d-dot {
-  background: hsl(4 90% 58%);
+  background: hsl(354 90% 60%);
 }
 
 .l3d-bot.st-done .l3d-dot {
-  background: hsl(210 70% 62%);
+  background: hsl(200 94% 62%);
 }
 
 .l3d.is-focus {
-  border-color: hsl(205 95% 68%);
-  background: hsl(215 55% 16% / 0.9);
+  border-color: var(--v-l3d-focus-line);
+  background: var(--v-l3d-focus-bg);
 }
 
 .l3d-say {
   max-width: 280px;
   padding: 3px 9px;
   border-radius: 8px;
-  background: hsl(0 0% 100% / 0.94);
-  border-color: hsl(220 12% 70%);
-  color: hsl(220 15% 14%);
+  background: var(--v-surface);
+  border-color: var(--v-line);
+  color: var(--v-ink);
   white-space: normal;
 }
 
 .l3d-say.st-waiting {
-  border-color: hsl(38 90% 50%);
+  border-color: var(--tone-warn);
 }
 
 .l3d-text {
@@ -1552,11 +1581,11 @@ body[data-fullscreen="true"] .hud-tr {
 
 .l3d-bld {
   border-radius: 6px;
-  background: hsl(30 25% 12% / 0.7);
+  background: var(--v-l3d-bld-bg);
 }
 
 .l3d-bld.is-active {
-  border-color: hsl(150 70% 50% / 0.7);
+  border-color: hsl(156 76% 52% / 0.75);
 }
 
 .l3d-village,
@@ -1569,16 +1598,16 @@ body[data-fullscreen="true"] .hud-tr {
 }
 
 .l3d-village.is-active {
-  border-color: hsl(150 70% 50% / 0.8);
+  border-color: hsl(156 76% 52% / 0.85);
 }
 
 .l3d-founder {
-  border-color: hsl(42 95% 62% / 0.8);
-  background: hsl(36 45% 12% / 0.82);
+  border-color: var(--v-l3d-founder-line);
+  background: var(--v-l3d-founder-bg);
 }
 
 .l3d-founder .l3d-title {
-  color: hsl(44 100% 72%);
+  color: var(--v-l3d-founder-ink);
 }
 
 .l3d-link {
@@ -1594,23 +1623,23 @@ body[data-fullscreen="true"] .hud-tr {
 }
 
 .l3d-link.k-handoff {
-  border-color: hsl(212 95% 62%);
+  border-color: hsl(202 95% 60%);
 }
 
 .l3d-link.k-question {
-  border-color: hsl(40 100% 56%);
+  border-color: hsl(38 96% 58%);
 }
 
 .l3d-link.k-answer {
-  border-color: hsl(288 70% 66%);
+  border-color: hsl(290 74% 66%);
 }
 
 .l3d-link.k-blocker {
-  border-color: hsl(4 95% 58%);
+  border-color: hsl(354 92% 60%);
 }
 
 .l3d-link.k-done {
-  border-color: hsl(145 75% 52%);
+  border-color: hsl(156 76% 52%);
 }
 
 /* Agents tab: org chart + live communication graph */
@@ -1807,7 +1836,7 @@ body[data-fullscreen="true"] .hud-tr {
 
 /* Conflict links: crimson in the 3D labels and the Agents chart (dashed, like the 2D beam). */
 .l3d-link.k-conflict {
-  border-color: hsl(350 95% 55%);
+  border-color: hsl(354 94% 60%);
 }
 
 .ag-link.k-conflict,
@@ -1988,6 +2017,10 @@ body[data-fullscreen="true"] .hud-tr {
 }
 
 /* Command Composer: a command for the lead agent, or for the robot you clicked. */
+.panel details.cmd-box {
+  border-left: 3px solid var(--v-accent);
+}
+
 .cmd-form {
   display: grid;
   gap: 8px;
@@ -2135,11 +2168,13 @@ body[data-fullscreen="true"] .hud-tr {
 }
 
 .cmd-send:hover {
+  border-color: var(--v-accent);
   background: var(--v-accent);
   filter: brightness(1.08);
 }
 
-.cmd-send:disabled {
+.cmd-send:disabled,
+.cmd-send:disabled:hover {
   border-color: var(--v-line);
   background: var(--tone-muted-soft);
   color: var(--v-muted);

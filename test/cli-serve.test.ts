@@ -72,6 +72,12 @@ describe("avw CLI end-to-end against a temp sample project", () => {
       await readFile(path.join(dir, ".claude", "settings.local.json"), "utf8"),
     );
     expect(settings.hooks.PreToolUse[0].hooks[0].command).toContain("src/hook.mjs");
+    const cursorHooks = JSON.parse(await readFile(path.join(dir, ".cursor", "hooks.json"), "utf8"));
+    expect(cursorHooks.hooks.preToolUse[0].command).toContain("--provider cursor");
+    const agyHooks = JSON.parse(await readFile(path.join(dir, ".agents", "hooks.json"), "utf8"));
+    expect(agyHooks.ultronview.PreToolUse[0].hooks[0].command).toContain("--provider antigravity");
+    const codexHooks = JSON.parse(await readFile(path.join(dir, ".codex", "hooks.json"), "utf8"));
+    expect(codexHooks.hooks.PreToolUse[0].hooks[0].command).toContain("--provider codex");
 
     // Start `avw serve --project <dir> --demo --port <port>`
     const port = await freePort();
@@ -142,6 +148,8 @@ describe("avw CLI end-to-end against a temp sample project", () => {
     // Cleanly remove hooks
     const rem = await execFileAsync(process.execPath, [BIN, "hooks", "remove", "--project", dir]);
     expect(rem.stdout).toContain("Removed UltronView hooks");
+    expect(JSON.parse(await readFile(path.join(dir, ".agents", "hooks.json"), "utf8"))).toEqual({});
+    expect(JSON.parse(await readFile(path.join(dir, ".codex", "hooks.json"), "utf8"))).toEqual({});
   });
 
   it("exits 1 with a plain-words error when agents-village.config.json is invalid", async () => {
@@ -306,11 +314,21 @@ describe("ultronview with no command", () => {
     });
     procs.push(child);
     // The village runs only while this command does, and the command says so under its address.
-    const out = await waitForOutput(child, "Keep this window open");
+    // Hooks are opt-in: a folder without them gets a tip, and no hook file is written.
+    const out = await waitForOutput(child, "hooks install --project");
     expect(out).toContain(`UltronView (Acme Web App) on http://127.0.0.1:${port}`);
+    expect(out).toContain("Keep this window open");
     const state = await (await fetch(`http://127.0.0.1:${port}/state`)).json();
     expect(state.projectName).toBe("Acme Web App");
     expect(state.demo).toBe(false);
+    for (const file of [
+      [".claude", "settings.local.json"],
+      [".cursor", "hooks.json"],
+      [".agents", "hooks.json"],
+      [".codex", "hooks.json"],
+    ]) {
+      await expect(readFile(path.join(dir, ...file), "utf8")).rejects.toThrow();
+    }
   });
 });
 

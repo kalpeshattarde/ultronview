@@ -43,7 +43,7 @@ ultronview/
 │   ├── event-model.mjs          # Pure reducer: events -> buildings/topics/states, token burn, loop & conflict alerts, session control, neighbour-village visits, private active files, command log lines
 │   ├── export.mjs               # `ultronview export`: static showcase folder, safe `--out` checks, three.js module walk, sanitised `state.json`
 │   ├── hook.mjs                 # Privacy-preserving stdin hook runner, `classifyBash`, visit targets, signed steering notes, opt-in `--guard` & `--read-usage`
-│   ├── install-hooks.mjs        # Safely installs/removes `.claude/settings.local.json` hooks (`--guard`, `--read-usage`), `LEGACY_MARKERS`, npx-cache warning
+│   ├── install-hooks.mjs        # Opt-in hooks for Claude Code (`.claude/settings.local.json`), Cursor, Antigravity and Codex (`--provider`, `--guard`, `--read-usage`), `LEGACY_MARKERS`, npx-cache warning
 │   ├── instances.mjs            # `os.tmpdir()/avw-instances.json` registry, free port, port env (`ULTRONVIEW_PORT`, `AVW_PORT`), project key & neighbour-root lookup helpers
 │   ├── msg.mjs                  # `ultronview msg send|inbox|thread` CLI client / offline JSONL writer
 │   ├── pricing.mjs              # Pure model price table, model-name matching, cost estimate & price overrides
@@ -117,7 +117,7 @@ ultronview/
 │       ├── test_geometry.py     # Vectors, skull frame, curves & frames
 │       └── test_web.py          # Loft, layout, budget & glb writer
 │
-└── test/                        # Vitest suite (30 files, 443 tests)
+└── test/                        # Vitest suite (30 files, 451 tests)
     ├── agents.test.ts
     ├── board.test.ts
     ├── cli-serve.test.ts        # Full CLI end-to-end spawn & HTTP/hooks verification, and starting through npm-style links

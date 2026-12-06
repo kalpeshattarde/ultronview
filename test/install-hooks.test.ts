@@ -5,11 +5,18 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HOOK_EVENTS } from "../src/hook.mjs";
 import {
+  ANTIGRAVITY_EVENTS,
+  CODEX_EVENTS,
+  CURSOR_EVENTS,
   HOOK_COMMAND,
   HOOK_COMMAND_AUTOSTART,
   HOOK_FILE,
+  HOOK_PROVIDERS,
   inNpxCache,
+  installAllHooks,
+  installedHookProviders,
   installHooks,
+  normalizeHookProviders,
 } from "../src/install-hooks.mjs";
 
 let dir: string;
@@ -198,5 +205,159 @@ describe("installHooks", () => {
     await expect(installHooks(dir, { guard: true, guardTimeout: 5 })).rejects.toThrow(/10 to 3600/);
     await expect(installHooks(dir, { guard: true, guardTimeout: 1.5 })).rejects.toThrow();
     await expect(installHooks(dir, { guard: true, guardTimeout: 4000 })).rejects.toThrow();
+  });
+});
+
+describe("installAllHooks (Claude Code, Cursor, Antigravity, Codex)", () => {
+  const cursorFile = () => path.join(dir, ".cursor", "hooks.json");
+  const agyFile = () => path.join(dir, ".agents", "hooks.json");
+  const codexFile = () => path.join(dir, ".codex", "hooks.json");
+  const readJson = async (p: string) => JSON.parse(await readFile(p, "utf8"));
+
+  it("normalizes provider flags and rejects unknown names", () => {
+    expect(normalizeHookProviders(undefined)).toEqual([...HOOK_PROVIDERS]);
+    expect(normalizeHookProviders("all")).toEqual([...HOOK_PROVIDERS]);
+    expect(normalizeHookProviders(["cursor,agy", "claude-code", "chatgpt"])).toEqual([
+      "cursor",
+      "antigravity",
+      "claude",
+      "codex",
+    ]);
+    expect(() => normalizeHookProviders("vscode")).toThrow(/Unknown hook provider/);
+  });
+
+  it("installs valid configs for all four tools, is idempotent, and preserves existing hooks", async () => {
+    await mkdir(path.join(dir, ".cursor"), { recursive: true });
+    await writeFile(
+      cursorFile(),
+      JSON.stringify({ version: 1, hooks: { preToolUse: [{ command: "echo keep-cursor" }] } }),
+    );
+    await mkdir(path.join(dir, ".agents"), { recursive: true });
+    await writeFile(
+      agyFile(),
+      JSON.stringify({ "lint-checker": { PostToolUse: [{ matcher: "*", hooks: [] }] } }),
+    );
+    await mkdir(path.join(dir, ".codex"), { recursive: true });
+    await writeFile(
+      codexFile(),
+      JSON.stringify({
+        hooks: {
+          PreToolUse: [
+            { matcher: "^Bash$", hooks: [{ type: "command", command: "echo keep-codex" }] },
+          ],
+        },
+      }),
+    );
+
+    const first = await installAllHooks(dir, { autostart: true });
+    expect(first.addedProviders).toEqual(["Claude Code", "Cursor", "Antigravity", "Codex"]);
+
+    const cursor = await readJson(cursorFile());
+    expect(cursor.version).toBe(1);
+    expect(Object.keys(cursor.hooks).sort()).toEqual([...CURSOR_EVENTS].sort());
+    expect(cursor.hooks.preToolUse[0]).toEqual({ command: "echo keep-cursor" });
+    expect(cursor.hooks.preToolUse[1].command).toBe(
+      `${HOOK_COMMAND} --provider cursor --autostart`,
+    );
+
+    const agy = await readJson(agyFile());
+    expect(agy["lint-checker"]).toBeDefined();
+    expect(Object.keys(agy.ultronview).sort()).toEqual([...ANTIGRAVITY_EVENTS].sort());
+    expect(agy.ultronview.SessionStart[0].command).toBe(
+      `${HOOK_COMMAND} --provider antigravity --autostart`,
+    );
+    expect(agy.ultronview.PreToolUse[0].matcher).toBe("*");
+    expect(agy.ultronview.PreToolUse[0].hooks[0].command).toBe(
+      `${HOOK_COMMAND} --provider antigravity --autostart`,
+    );
+
+    const codex = await readJson(codexFile());
+    expect(Object.keys(codex.hooks).sort()).toEqual([...CODEX_EVENTS].sort());
+    expect(codex.hooks.PreToolUse[0].hooks[0].command).toBe("echo keep-codex");
+    expect(codex.hooks.PreToolUse[1].matcher).toBe(".*");
+    expect(codex.hooks.PreToolUse[1].hooks[0]).toEqual({
+      type: "command",
+      command: `${HOOK_COMMAND} --provider codex --autostart`,
+      timeout: 5,
+    });
+
+    const second = await installAllHooks(dir, { autostart: true });
+    expect(second.addedProviders).toEqual([]);
+
+    const removed = await installAllHooks(dir, { remove: true });
+    expect(removed.removedProviders).toEqual(["Claude Code", "Cursor", "Antigravity", "Codex"]);
+    expect((await readJson(cursorFile())).hooks).toEqual({
+      preToolUse: [{ command: "echo keep-cursor" }],
+    });
+    expect(await readJson(agyFile())).toEqual({
+      "lint-checker": { PostToolUse: [{ matcher: "*", hooks: [] }] },
+    });
+    expect((await readJson(codexFile())).hooks).toEqual({
+      PreToolUse: [{ matcher: "^Bash$", hooks: [{ type: "command", command: "echo keep-codex" }] }],
+    });
+  });
+
+  it("ifMissing preserves existing --guard and --read-usage configs", async () => {
+    await installAllHooks(dir, { guard: true, guardTimeout: 90, readUsage: true });
+    const preBefore = (await readJson(path.join(dir, ".claude", "settings.local.json"))).hooks
+      .PreToolUse[0].hooks[0].command;
+    expect(preBefore).toContain("--guard");
+
+    const skipped = await installAllHooks(dir, { autostart: true, ifMissing: true });
+    expect(skipped.addedProviders).toEqual([]);
+    expect(skipped.results.every((r) => r.skipped)).toBe(true);
+
+    const preAfter = (await readJson(path.join(dir, ".claude", "settings.local.json"))).hooks
+      .PreToolUse[0].hooks[0].command;
+    expect(preAfter).toBe(preBefore);
+  });
+
+  it("applies --guard to Cursor, Antigravity, Codex, and Claude PreToolUse", async () => {
+    await installAllHooks(dir, { guard: true, guardTimeout: 45, readUsage: true });
+    const cursor = await readJson(cursorFile());
+    expect(cursor.hooks.preToolUse[0]).toEqual({
+      command: `${HOOK_COMMAND} --provider cursor --guard --guard-timeout 45`,
+      timeout: 45,
+      failClosed: false,
+    });
+    expect(cursor.hooks.postToolUse[0].command).not.toContain("--read-usage");
+
+    const agy = await readJson(agyFile());
+    expect(agy.ultronview.PreToolUse[0].hooks[0]).toEqual({
+      type: "command",
+      command: `${HOOK_COMMAND} --provider antigravity --guard --guard-timeout 45`,
+      timeout: 45,
+    });
+
+    const codex = await readJson(codexFile());
+    expect(codex.hooks.PreToolUse[0].hooks[0]).toEqual({
+      type: "command",
+      command: `${HOOK_COMMAND} --provider codex --guard --guard-timeout 45`,
+      timeout: 45,
+    });
+  });
+});
+
+describe("installedHookProviders", () => {
+  it("reads which tools already have UltronView hooks, and writes nothing", async () => {
+    expect(await installedHookProviders(dir)).toEqual([]);
+    // A broken or foreign hooks file counts as no hooks.
+    await mkdir(path.join(dir, ".codex"), { recursive: true });
+    await writeFile(path.join(dir, ".codex", "hooks.json"), "{ not json", "utf8");
+    await mkdir(path.join(dir, ".cursor"), { recursive: true });
+    await writeFile(
+      path.join(dir, ".cursor", "hooks.json"),
+      JSON.stringify({ version: 1, hooks: { stop: [{ command: "node other-tool.mjs" }] } }),
+      "utf8",
+    );
+    expect(await installedHookProviders(dir)).toEqual([]);
+
+    await installAllHooks(dir, { providers: ["claude", "antigravity"] });
+    expect(await installedHookProviders(dir)).toEqual(["claude", "antigravity"]);
+    // Only the two requested files were written; the others are untouched.
+    expect(await readFile(path.join(dir, ".codex", "hooks.json"), "utf8")).toBe("{ not json");
+    expect(
+      JSON.parse(await readFile(path.join(dir, ".cursor", "hooks.json"), "utf8")).hooks,
+    ).toEqual({ stop: [{ command: "node other-tool.mjs" }] });
   });
 });

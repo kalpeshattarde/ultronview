@@ -1,34 +1,28 @@
 # Session Handoff & Continuation (`CONTINUATION.md`)
 
 > Last synced across **Claude Code (`[claude-code]`)** and **Antigravity (`[antigravity]`)** sessions.
-> Last update: 2026-12-05 `[claude-code]`. The repository is now **UltronView**: the `ultronview` npm package, MIT-licensed, for solo developers. The conversion (section 7) is done in the working tree on `main`. It is not committed, pushed or published.
+> Last update: 2026-12-06 `[claude-code]`. The repository is **UltronView**: the `ultronview` npm package, MIT-licensed, for solo developers. The conversion (section 7) and opt-in hooks for Claude Code, Cursor, Antigravity and Codex are committed and pushed to `main`. GitHub Pages is not switched on yet, and the package is not published.
 
 ---
 
 ## 1. Current Repository State
-- **GitHub repository:**
-  - `origin` still points at `https://github.com/kalpeshattarde/ultronsworld.git`.
-  - The new home is `https://github.com/kalpeshattarde/ultronview`; the `repository`, `homepage` and `bugs` fields in `package.json` already use it.
-  - Rename the repository on GitHub (GitHub then redirects the old URL), or create the new one, and then follow the release steps in section 3.
+- **GitHub repository:** `origin` is `https://github.com/kalpeshattarde/ultronview.git`.
+- **Live demo:** `.github/workflows/pages.yml` exports the demo village and deploys it to `https://kalpeshattarde.github.io/ultronview/` on each push to `main`. Its build and export steps pass; the deploy step fails until GitHub Pages is switched on (Settings → Pages → Source: GitHub Actions). Then push to `main` or run the workflow again.
 - **Package:**
   - `ultronview@0.1.0`, `"license": "MIT"`, with the MIT `LICENSE` file and no `"private"`.
   - The `ultronview` and `avw` commands both run `bin/avw.mjs`.
-  - Not published to npm yet.
+  - Not published to npm yet. The name was still free on 2026-12-06 (`npm view ultronview` gave `E404`).
 - **Tests:**
-  - `30` Vitest files, `443` tests: `442` pass, and `1` is skipped on Windows (the POSIX-only "finds a real executable file on PATH").
+  - `30` Vitest files, `451` tests: `450` pass, and `1` is skipped on Windows (the POSIX-only "finds a real executable file on PATH").
   - `npm run format:check` is clean.
   - Blender model: 41 Python tests (`python3 -m unittest discover -s tools/blender/tests`). They were not rerun on 2026-12-05: this machine has no Python, and only the text of `tools/blender/README.md` changed.
-- **`main`:** the last commit is `0e6b49a` (`avw` starts through npm's links). Before it:
-  - `126297c` removed the MIT license (the conversion brings an MIT license back);
-  - `b5a1865` and `b82b69d` docs;
-  - `92fa2c1` Milestone 2C, `bdea5d9` 2B, `2b70bb7` 2A;
-  - `3e81abc` Milestone 1.
-- **Uncommitted:** the whole UltronView conversion (section 7): `LICENSE`, `src/export.mjs` and `test/export.test.ts` are new; `src/license.mjs` and `test/license.test.ts` are deleted; and the package, CLI, server, page, offline preview, tests and docs have changed.
+- **`main`:** the newest commits are opt-in hooks for Cursor, Antigravity and Codex (2026-12-06), `ffded9e` (README links the live demo), `4fa08a2` (the Pages workflow), `71f2420`, `43fbd95` and `91e8e25` (the UltronView conversion, section 7).
+- **Tests on Windows:** run them with the long form of `TEMP`/`TMP` (`C:\Users\<you>\AppData\Local\Temp`). The 8.3 short form makes one `control-prompt` test compare two spellings of the same folder.
 
 ---
 
 ## 2. Active Local Workspace Note (Windows)
-- UltronView is developed in `d:\Kalpesh\ultronsworld`. The folder keeps its old name, and nothing depends on it. **Pull `main` before you edit.** Cloud sessions worked on `claude/gallant-bohr-kysqvk`; their changes reach `main` when that branch is merged.
+- UltronView is developed in `d:\Kalpesh\ultronview` (renamed from `d:\Kalpesh\ultronsworld` on 2026-12-06; nothing depends on the folder name). **Pull `main` before you edit.** Cloud sessions worked on `claude/gallant-bohr-kysqvk`; their changes reach `main` when that branch is merged.
 - Older copies: `d:\Kalpesh\akceleratehq-cold-email-engine\ultronsworld` (renamed clone) and `d:\Kalpesh\akceleratehq-cold-email-engine\agents-virtual-world` (legacy; delete it once no IDE window holds it open).
 - Run one AI coding session per working copy. Otherwise shared files such as `public/scene3d.mjs`, `public/village.mjs` and `README.md` get overwritten.
 
@@ -49,18 +43,17 @@ UltronView is free and open source (MIT) for solo developers: watch your own age
 | 3A. npm package (Track 1) | Done, uncommitted | The `ultronview` package (MIT), the `npx ultronview` commands, the `~/.ultronview` settings folder, `ultronview export`, checklist task counts |
 | 3B. Page and docs (Track 2) | Done, uncommitted | Relative URLs, the read-only showcase mode, UltronView wording in the page and the offline preview, the docs |
 
-**Release steps.** These are for the owner to run; an agent does not run them. Run them in PowerShell from `d:\Kalpesh\ultronsworld`, after you create the `kalpeshattarde/ultronview` repository on GitHub or rename this one to it:
+**Release steps still to do.** The code is committed and pushed. The owner logs in and approves; an agent never handles a token:
+1. Switch on GitHub Pages (Settings → Pages → Source: GitHub Actions), then push to `main` or re-run "Live demo (GitHub Pages)".
+2. In PowerShell from `d:\Kalpesh\ultronview`:
 
 ```powershell
-git remote set-url origin https://github.com/kalpeshattarde/ultronview.git
-git add -A; if ($LASTEXITCODE -eq 0) { git commit -m "feat: UltronView, open source on npm, with a static 3D showcase export" }
-git -c http.sslBackend=openssl push origin main
 npm view ultronview
 npm login; if ($LASTEXITCODE -eq 0) { npm publish --access public }
 ```
 
 - If `npm view ultronview` answers `E404`, the name is still free.
-- After publishing, run `npx ultronview@latest demo` in an empty folder.
+- After publishing, run `npx ultronview@latest demo` in an empty folder, then tag the release (`git tag v0.1.0`, and push the tag).
 
 ---
 
@@ -88,6 +81,13 @@ npm login; if ($LASTEXITCODE -eq 0) { npm publish --access public }
   - Every URL the page asks for must stay relative. `test/export.test.ts` fails on a quoted `"/..."` URL in `public/` and crawls the whole exported page under `/demo-repo/`.
 - **The exporter:** it finds the three.js modules the page needs only from static `import ... from "./vendor/three/<path>"` lines or a literal `import("...")`. It does not follow a computed specifier.
 - **npx and hooks:** `hooks install` run from `npx ultronview` writes hook commands that point into npx's cache, which npm may clear. The CLI warns about it; `npm install -g ultronview` gives lasting hooks.
+- **Hooks are opt-in (owner's decision, 2026-12-06):** `ultronview`, `serve` and `ensure` never write hook files; they print the `hooks install` command when a project has none (`installedHookProviders` reads only). Do not bring back automatic installs:
+  - Antigravity blocks tool calls when a `PreToolUse` hook cannot run, so a hook pointing at a cleared npx cache or an uninstalled UltronView would stop the agent.
+  - `.cursor/hooks.json`, `.agents/hooks.json` and `.codex/hooks.json` hold this computer's absolute path and are often committed.
+- **Hook formats (checked 2026-12-06):**
+  - **Cursor:** `.cursor/hooks.json`, `{ version: 1, hooks: { <event>: [{ command, timeout }] } }`; fails open except on invalid JSON from a permission hook.
+  - **Antigravity:** `.agents/hooks.json`, a named block (`ultronview`) with `SessionStart` / `Stop` handler arrays and `PreToolUse` / `PostToolUse` matcher groups; payload `toolCall`, `conversationId`, `workspacePaths`; JSON `decision` replies only.
+  - **Codex:** `.codex/hooks.json`, Claude-style matcher groups; on by default from Codex 0.145; exit `2` blocks; `apply_patch` sends its patch in `tool_input.command`.
 - **Offline preview:** `examples/village-preview.html` does not show grid growth, flights or the Command Composer yet.
 
 ---
@@ -128,7 +128,7 @@ Both tracks are done in the working tree on `main`.
 - **Track 1:** the package, CLI, server, exporter and tests.
 - **Track 2:** the page, the offline preview and the docs. `[claude-code]` took it over at the owner's request.
 
-Nothing is committed, pushed or published, and `git remote` is unchanged.
+Committed as `91e8e25` and pushed (the notes below describe the state at that commit). Not published to npm yet.
 
 ### State
 - **Package:**

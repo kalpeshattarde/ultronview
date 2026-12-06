@@ -149,6 +149,157 @@ function relPath(p, repoRoot) {
   }
 }
 
+const EVENT_ALIASES = {
+  sessionStart: "SessionStart",
+  beforeSubmitPrompt: "UserPromptSubmit",
+  preToolUse: "PreToolUse",
+  beforeShellExecution: "PreToolUse",
+  postToolUse: "PostToolUse",
+  afterFileEdit: "PostToolUse",
+  postToolUseFailure: "PostToolUseFailure",
+  subagentStart: "SubagentStart",
+  subagentStop: "SubagentStop",
+  stop: "Stop",
+  preCompact: "PreCompact",
+  sessionEnd: "SessionEnd",
+  PreInvocation: "UserPromptSubmit",
+};
+
+const TOOL_ALIASES = {
+  Shell: "Bash",
+  StrReplace: "Edit",
+  Delete: "Edit",
+  shell: "Bash",
+  shell_command: "Bash",
+  exec_command: "Bash",
+  apply_patch: "Edit",
+  read_file: "Read",
+  write_file: "Write",
+  run_command: "Bash",
+  view_file: "Read",
+  view_file_outline: "Read",
+  view_code_item: "Read",
+  write_to_file: "Write",
+  replace_file_content: "Edit",
+  multi_replace_file_content: "Edit",
+  grep_search: "Grep",
+  find_by_name: "Glob",
+  list_dir: "Glob",
+};
+
+function cleanProvider(raw) {
+  if (typeof raw !== "string" || !raw) return undefined;
+  const p = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "")
+    .slice(0, 32);
+  return p || undefined;
+}
+
+function patchFilePath(text) {
+  if (typeof text !== "string" || !text) return undefined;
+  const m = /^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s+(.+)$/m.exec(text);
+  return m ? m[1].trim() : undefined;
+}
+
+/**
+ * Normalize hook event names across Claude Code, Codex, Cursor, and Antigravity.
+ * @param {any} input
+ * @returns {string | null}
+ */
+export function normalizeHookEvent(input) {
+  if (!input || typeof input !== "object") return null;
+  const raw = input.hook_event_name ?? input.hookEventName;
+  if (typeof raw !== "string" || !raw) return null;
+  let event = HOOK_EVENTS.includes(raw) ? raw : (EVENT_ALIASES[raw] ?? null);
+  // Antigravity signals a failed tool call by setting `error` on PostToolUse.
+  if (event === "PostToolUse" && typeof input.error === "string" && input.error.trim()) {
+    event = "PostToolUseFailure";
+  }
+  return event && HOOK_EVENTS.includes(event) ? event : null;
+}
+
+/**
+ * Infer provider from payload, explicit flag/env, or native payload shape (Cursor/Antigravity).
+ * @param {any} input
+ * @param {string} [explicit]
+ * @returns {string | undefined}
+ */
+export function inferProvider(input, explicit) {
+  const direct = cleanProvider(input?.provider) ?? cleanProvider(explicit);
+  if (direct) return direct;
+  if (
+    input &&
+    typeof input === "object" &&
+    (typeof input.hookEventName === "string" ||
+      (input.toolCall && typeof input.toolCall === "object") ||
+      typeof input.conversationId === "string" ||
+      Array.isArray(input.workspacePaths))
+  ) {
+    return "antigravity";
+  }
+  if (
+    input &&
+    typeof input === "object" &&
+    (typeof input.conversation_id === "string" || Array.isArray(input.workspace_roots))
+  ) {
+    return "cursor";
+  }
+  return undefined;
+}
+
+function extractToolCall(input) {
+  const tc = input?.toolCall && typeof input.toolCall === "object" ? input.toolCall : null;
+  if (tc && typeof tc.name === "string" && tc.name) {
+    const raw = tc.name.slice(0, 40);
+    return {
+      tool: (TOOL_ALIASES[raw] ?? raw).slice(0, 40),
+      toolInput: tc.args && typeof tc.args === "object" ? tc.args : {},
+      toolUseId: typeof tc.id === "string" ? tc.id : undefined,
+    };
+  }
+  if (typeof input?.tool_name === "string" && input.tool_name) {
+    const raw = input.tool_name.slice(0, 40);
+    return {
+      tool: (TOOL_ALIASES[raw] ?? raw).slice(0, 40),
+      toolInput: input.tool_input && typeof input.tool_input === "object" ? input.tool_input : {},
+      toolUseId: typeof input.tool_use_id === "string" ? input.tool_use_id : undefined,
+    };
+  }
+  const rawEvent = input?.hook_event_name ?? input?.hookEventName;
+  if (rawEvent === "afterFileEdit" && typeof input?.file_path === "string") {
+    return { tool: "Write", toolInput: { file_path: input.file_path }, toolUseId: undefined };
+  }
+  if (rawEvent === "beforeShellExecution" && typeof input?.command === "string") {
+    return { tool: "Bash", toolInput: { command: input.command }, toolUseId: undefined };
+  }
+  return null;
+}
+
+/**
+ * Resolve the watched workspace root from environment or hook stdin payload.
+ * @param {any} input
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string}
+ */
+export function resolveHookRoot(input, env = process.env) {
+  return (
+    env?.CLAUDE_PROJECT_DIR ||
+    (typeof input?.cwd === "string" && input.cwd ? input.cwd : null) ||
+    (Array.isArray(input?.workspace_roots) &&
+    typeof input.workspace_roots[0] === "string" &&
+    input.workspace_roots[0]
+      ? input.workspace_roots[0]
+      : null) ||
+    (Array.isArray(input?.workspacePaths) &&
+    typeof input.workspacePaths[0] === "string" &&
+    input.workspacePaths[0]
+      ? input.workspacePaths[0]
+      : null) ||
+    process.cwd()
+  );
+}
+
 /**
  * Keep only harmless facts from a hook payload. A file inside a neighbour village the same server
  * shows (`neighbors`: their project keys) also gets a `target`: that village's key and the path
@@ -156,14 +307,26 @@ function relPath(p, repoRoot) {
  * @param {any} input parsed hook JSON
  * @param {string} repoRoot
  * @param {Array<{ id: string, commandPatterns: string[] }>} [gates]
- * @param {{ neighbors?: Iterable<string> }} [opts]
+ * @param {{ neighbors?: Iterable<string>, provider?: string }} [opts]
  * @returns {null | Record<string, any>}
  */
-export function sanitizeHookInput(input, repoRoot, gates = DEFAULT_GATES, { neighbors = [] } = {}) {
+export function sanitizeHookInput(
+  input,
+  repoRoot,
+  gates = DEFAULT_GATES,
+  { neighbors = [], provider } = {},
+) {
   if (!input || typeof input !== "object") return null;
-  const event = input.hook_event_name;
-  if (!HOOK_EVENTS.includes(event)) return null;
-  const sid = typeof input.session_id === "string" ? input.session_id : "";
+  const event = normalizeHookEvent(input);
+  if (!event) return null;
+  const sid =
+    typeof input.session_id === "string"
+      ? input.session_id
+      : typeof input.conversation_id === "string"
+        ? input.conversation_id
+        : typeof input.conversationId === "string"
+          ? input.conversationId
+          : "";
   /** @type {Record<string, any>} */
   const out = {
     v: 1,
@@ -171,13 +334,8 @@ export function sanitizeHookInput(input, repoRoot, gates = DEFAULT_GATES, { neig
     event,
     session: createHash("sha256").update(sid).digest("hex").slice(0, 12),
   };
-  if (typeof input.provider === "string" && input.provider) {
-    const p = input.provider
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, "")
-      .slice(0, 32);
-    if (p) out.provider = p;
-  }
+  const resolvedProvider = inferProvider(input, provider);
+  if (resolvedProvider) out.provider = resolvedProvider;
   if (typeof input.agent_name === "string" && input.agent_name) {
     const n = input.agent_name
       .replace(/[^A-Za-z0-9 _.-]/g, "")
@@ -191,12 +349,20 @@ export function sanitizeHookInput(input, repoRoot, gates = DEFAULT_GATES, { neig
     const t = input.agent_type.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 80);
     if (t) out.agentType = t;
   }
-  if (typeof input.tool_name === "string" && input.tool_name) {
-    const tool = input.tool_name.slice(0, 40);
+  const call = extractToolCall(input);
+  if (call) {
+    const { tool, toolInput: ti } = call;
     out.tool = tool;
-    const ti = input.tool_input && typeof input.tool_input === "object" ? input.tool_input : {};
     if (FILE_TOOLS.has(tool)) {
-      const file = ti.file_path ?? ti.notebook_path;
+      const file =
+        ti.file_path ??
+        ti.notebook_path ??
+        ti.TargetFile ??
+        ti.AbsolutePath ??
+        ti.File ??
+        ti.path ??
+        // Codex's apply_patch carries the patch in tool_input.command.
+        patchFilePath(ti.patch ?? ti.input ?? ti.command);
       out.path = relPath(file, repoRoot);
       const target = neighborTarget(file, {
         base: repoRoot,
@@ -205,7 +371,14 @@ export function sanitizeHookInput(input, repoRoot, gates = DEFAULT_GATES, { neig
       });
       if (target) out.target = target;
     } else if (tool === "Bash") {
-      const cmd = typeof ti.command === "string" ? ti.command : "";
+      const cmd =
+        typeof ti.command === "string"
+          ? ti.command
+          : typeof ti.CommandLine === "string"
+            ? ti.CommandLine
+            : typeof ti.cmd === "string"
+              ? ti.cmd
+              : "";
       out.bash = { program: programOf(cmd), category: classifyBash(cmd, gates) };
     }
   }
@@ -641,6 +814,65 @@ function finish(code, message) {
 }
 
 /**
+ * Provider-specific stdout JSON / exit code response for hook executions.
+ * @param {string | undefined} provider
+ * @param {string | undefined} event
+ * @param {{ block?: boolean, reason?: string }} [verdict]
+ * @returns {{ code: number, stdout?: string, stderr?: string }}
+ */
+export function providerReply(provider, event, verdict = { block: false }) {
+  if (provider === "antigravity") {
+    if (event === "PreToolUse") {
+      return verdict?.block
+        ? {
+            code: 0,
+            stdout: JSON.stringify({
+              decision: "deny",
+              reason: plainReason(verdict.reason, "blocked from UltronView"),
+            }),
+          }
+        : { code: 0, stdout: JSON.stringify({ decision: "allow" }) };
+    }
+    return { code: 0, stdout: "{}" };
+  }
+  if (provider === "cursor") {
+    if (event === "PreToolUse") {
+      if (verdict?.block) {
+        const msg = plainReason(verdict.reason, "blocked from UltronView");
+        return {
+          code: 0,
+          stdout: JSON.stringify({
+            permission: "deny",
+            user_message: `UltronView blocked this tool call: ${msg}`,
+            agent_message: `UltronView blocked this tool call: ${msg}. Stop and ask the user how to continue.`,
+          }),
+        };
+      }
+      return { code: 0, stdout: JSON.stringify({ permission: "allow" }) };
+    }
+    return { code: 0, stdout: "{}" };
+  }
+  if (verdict?.block) {
+    const msg = plainReason(verdict.reason, "blocked from UltronView");
+    return {
+      code: 2,
+      stderr: `UltronView blocked this tool call: ${msg}. Stop and ask the user how to continue.\n`,
+    };
+  }
+  return { code: 0 };
+}
+
+async function finishReply(reply) {
+  if (reply.stdout) {
+    await new Promise((resolve) => process.stdout.write(`${reply.stdout}\n`, resolve));
+  }
+  if (reply.stderr) {
+    return finish(reply.code ?? 0, reply.stderr);
+  }
+  process.exit(reply.code ?? 0);
+}
+
+/**
  * True when this agent's Anthropic traffic goes through a local usage proxy (`avw proxy` or
  * `avw quickstart`), which already reports its spend: reading the transcript too would count it twice.
  * @param {Record<string, string | undefined>} env
@@ -690,30 +922,32 @@ async function tryAutostart(projectRoot, port) {
 
 async function main() {
   const startedAt = Date.now();
+  const explicitProvider =
+    cleanProvider(flagValue("--provider")) ?? cleanProvider(process.env.AVW_PROVIDER);
+  let resolvedProvider = explicitProvider;
+  let resolvedEvent;
   try {
     const raw = await readStdin();
     const input = JSON.parse(raw);
-    const root =
-      process.env.CLAUDE_PROJECT_DIR ||
-      (typeof input?.cwd === "string" ? input.cwd : process.cwd());
+    const root = resolveHookRoot(input, process.env);
     const cfg = await loadConfigSafe(root);
     const explicitPort = Number(portFromEnv(process.env)) || 0;
     const discovered = explicitPort ? null : await findInstanceForProject(root);
     let port = explicitPort || discovered?.port || cfg.port || 4319;
+    const call = extractToolCall(input);
     // Projects the same server shows next to this one: a file in one of them is a visit there.
-    const neighbors = FILE_TOOLS.has(input?.tool_name)
-      ? (discovered?.keys ?? (await registeredKeys(port)))
-      : [];
-    const ev = sanitizeHookInput(input, root, cfg.gates, { neighbors });
-    if (!ev) process.exit(0);
+    const neighbors =
+      call && FILE_TOOLS.has(call.tool) ? (discovered?.keys ?? (await registeredKeys(port))) : [];
+    const ev = sanitizeHookInput(input, root, cfg.gates, {
+      neighbors,
+      provider: explicitProvider,
+    });
+    if (!ev) return await finishReply(providerReply(resolvedProvider, resolvedEvent));
+    resolvedProvider = ev.provider;
+    resolvedEvent = ev.event;
     ev.project = projectKey(root);
     const forced = sessionFromEnv(process.env);
     if (forced) ev.session = forced;
-    if (process.env.AVW_PROVIDER && !ev.provider) {
-      ev.provider = process.env.AVW_PROVIDER.toLowerCase()
-        .replace(/[^a-z0-9_-]/g, "")
-        .slice(0, 32);
-    }
     const owner = ownerFromEnv();
     if (owner) ev.owner = owner;
 
@@ -725,14 +959,8 @@ async function main() {
     const guard = process.argv.includes("--guard") || process.env.AVW_GUARD === "1";
     if (guard && ev.event === "PreToolUse") {
       const timeoutSec = guardTimeoutSec();
-      const verdict = await guardToolCall(ev, input?.tool_use_id, port, startedAt, timeoutSec);
-      if (verdict.block) {
-        return finish(
-          2,
-          `UltronView blocked this tool call: ${verdict.reason}. Stop and ask the user how to continue.\n`,
-        );
-      }
-      return finish(0);
+      const verdict = await guardToolCall(ev, call?.toolUseId, port, startedAt, timeoutSec);
+      return await finishReply(providerReply(ev.provider, ev.event, verdict));
     }
 
     if (canTakeNote(ev)) {
@@ -748,10 +976,11 @@ async function main() {
       }
       await tryAutostart(root, port);
     }
+    return await finishReply(providerReply(ev.provider, ev.event));
   } catch {
-    /* silent by design */
+    /* silent by design; Antigravity/Cursor still get valid fail-open JSON when expected */
+    return await finishReply(providerReply(resolvedProvider, resolvedEvent));
   }
-  process.exit(0);
 }
 
 if (isEntryPoint(import.meta.url)) {

@@ -25,7 +25,7 @@ import { conflictPairs, heatPulse, topicForVillager, truncate } from "./render-m
 export { worldToCss };
 
 const FONT = 'system-ui, "Segoe UI", Arial, sans-serif';
-const FALLBACK_COLOR = "hsl(0 0% 50%)";
+const FALLBACK_COLOR = "hsl(218 12% 40%)";
 
 const PALETTE_VARS = Object.freeze({
   surface: "--v-surface",

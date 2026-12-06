@@ -42,20 +42,20 @@ export function createPanoHud(els) {
     const cs = getComputedStyle(document.documentElement);
     const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
     return {
-      sea: v("--v-water", "hsl(197 60% 72%)"),
-      land: v("--v-grass", "hsl(96 38% 74%)"),
-      stream: v("--v-water-dark", "hsl(200 55% 48%)"),
-      bridge: v("--v-wood", "hsl(28 45% 36%)"),
-      road: v("--v-path", "hsl(38 40% 80%)"),
-      building: v("--v-wall-dark", "hsl(36 22% 74%)"),
-      edge: v("--v-earth-dark", "hsl(28 26% 42%)"),
-      roof: v("--v-roof", "hsl(12 55% 46%)"),
-      viewer: v("--tone-run", "hsl(215 75% 38%)"),
-      ink: v("--v-ink", "hsl(220 12% 10%)"),
-      surface: v("--v-surface", "hsl(0 0% 100%)"),
-      idle: v("--v-ink-2", "hsl(220 10% 24%)"),
+      sea: v("--v-water", "hsl(198 58% 64%)"),
+      land: v("--v-grass", "hsl(136 28% 70%)"),
+      stream: v("--v-water-dark", "hsl(204 58% 42%)"),
+      bridge: v("--v-wood", "hsl(22 28% 36%)"),
+      road: v("--v-path", "hsl(216 14% 82%)"),
+      building: v("--v-wall-dark", "hsl(218 16% 74%)"),
+      edge: v("--v-earth-dark", "hsl(220 18% 36%)"),
+      roof: v("--v-roof", "hsl(352 54% 44%)"),
+      viewer: v("--tone-run", "hsl(206 88% 38%)"),
+      ink: v("--v-ink", "hsl(222 26% 11%)"),
+      surface: v("--v-surface", "hsl(216 28% 98%)"),
+      idle: v("--v-ink-2", "hsl(220 16% 27%)"),
       status: Object.fromEntries(
-        Object.entries(STATUS_COLOR).map(([k, name]) => [k, v(name, "hsl(220 6% 40%)")]),
+        Object.entries(STATUS_COLOR).map(([k, name]) => [k, v(name, "hsl(218 10% 42%)")]),
       ),
     };
   }

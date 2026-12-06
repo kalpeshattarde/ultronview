@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_GATES } from "../src/config.mjs";
-import { classifyBash, sanitizeHookInput } from "../src/hook.mjs";
+import { classifyBash, providerReply, sanitizeHookInput } from "../src/hook.mjs";
 
 const root = path.join(os.tmpdir(), "avw-sample-repo");
 const HOOK = path.resolve(__dirname, "..", "src", "hook.mjs");
@@ -104,6 +104,110 @@ describe("sanitizeHookInput", () => {
     expect(sanitizeHookInput(null, root)).toBeNull();
     expect(sanitizeHookInput({ hook_event_name: "Nope" }, root)).toBeNull();
   });
+
+  it("normalizes Cursor, Antigravity, and Codex payloads without leaking secrets or contents", () => {
+    const cursorEv = sanitizeHookInput(
+      {
+        hook_event_name: "preToolUse",
+        conversation_id: "cursor-conv-1",
+        workspace_roots: [root],
+        tool_name: "Shell",
+        tool_input: { command: "TOKEN=secret123 npx vitest run" },
+      },
+      root,
+    );
+    expect(cursorEv.event).toBe("PreToolUse");
+    expect(cursorEv.provider).toBe("cursor");
+    expect(cursorEv.tool).toBe("Bash");
+    expect(cursorEv.bash).toEqual({ program: "npx", category: "tests" });
+    expect(JSON.stringify(cursorEv)).not.toContain("secret123");
+    expect(JSON.stringify(cursorEv)).not.toContain("cursor-conv-1");
+
+    const agyFail = sanitizeHookInput(
+      {
+        hookEventName: "PostToolUse",
+        conversationId: "agy-conv-9",
+        workspacePaths: [root],
+        error: "exit status 1",
+        toolCall: {
+          id: "call_1",
+          name: "replace_file_content",
+          args: {
+            TargetFile: path.join(root, "src", "app.ts"),
+            ReplacementContent: "TOP_SECRET_BODY",
+          },
+        },
+      },
+      root,
+    );
+    expect(agyFail.event).toBe("PostToolUseFailure");
+    expect(agyFail.provider).toBe("antigravity");
+    expect(agyFail.tool).toBe("Edit");
+    expect(agyFail.path).toBe("src/app.ts");
+    expect(JSON.stringify(agyFail)).not.toContain("TOP_SECRET_BODY");
+    expect(JSON.stringify(agyFail)).not.toContain("agy-conv-9");
+
+    const codexPatch = sanitizeHookInput(
+      {
+        hook_event_name: "PreToolUse",
+        session_id: "codex-thr-1",
+        tool_name: "apply_patch",
+        tool_input: {
+          patch:
+            "*** Begin Patch\n*** Update File: src/server.mjs\n@@\n+SECRET_LINE\n*** End Patch",
+        },
+      },
+      root,
+      DEFAULT_GATES,
+      { provider: "codex" },
+    );
+    expect(codexPatch.provider).toBe("codex");
+    expect(codexPatch.tool).toBe("Edit");
+    expect(codexPatch.path).toBe("src/server.mjs");
+    expect(JSON.stringify(codexPatch)).not.toContain("SECRET_LINE");
+
+    // Codex sends apply_patch's patch text in tool_input.command.
+    const codexCommandPatch = sanitizeHookInput(
+      {
+        hook_event_name: "PostToolUse",
+        session_id: "codex-thr-2",
+        tool_name: "apply_patch",
+        tool_input: {
+          command: "*** Begin Patch\n*** Add File: docs/notes.md\n+SECRET_LINE\n*** End Patch",
+        },
+      },
+      root,
+      DEFAULT_GATES,
+      { provider: "codex" },
+    );
+    expect(codexCommandPatch.tool).toBe("Edit");
+    expect(codexCommandPatch.path).toBe("docs/notes.md");
+    expect(JSON.stringify(codexCommandPatch)).not.toContain("SECRET_LINE");
+  });
+
+  it("formats provider replies cleanly for Antigravity, Cursor, and Claude/Codex", () => {
+    expect(providerReply("antigravity", "PreToolUse")).toEqual({
+      code: 0,
+      stdout: '{"decision":"allow"}',
+    });
+    expect(providerReply("antigravity", "PreToolUse", { block: true, reason: "Loop" })).toEqual({
+      code: 0,
+      stdout: '{"decision":"deny","reason":"Loop"}',
+    });
+    expect(providerReply("antigravity", "Stop")).toEqual({ code: 0, stdout: "{}" });
+
+    expect(providerReply("cursor", "preToolUse")).toEqual({ code: 0, stdout: "{}" });
+    expect(providerReply("cursor", "PreToolUse")).toEqual({
+      code: 0,
+      stdout: '{"permission":"allow"}',
+    });
+    expect(
+      JSON.parse(
+        providerReply("cursor", "PreToolUse", { block: true, reason: "Conflict" }).stdout!,
+      ),
+    ).toMatchObject({ permission: "deny" });
+    expect(providerReply("codex", "PreToolUse", { block: true, reason: "Paused" }).code).toBe(2);
+  });
 });
 
 describe("classifyBash", () => {
@@ -140,7 +244,7 @@ describe("classifyBash", () => {
   });
 });
 
-function runHook(stdin: string, port: number | undefined, projectDir = root) {
+function runHook(stdin: string, port: number | undefined, projectDir = root, args: string[] = []) {
   return new Promise<{ code: number | null; out: string; ms: number }>((resolve) => {
     const t0 = Date.now();
     const env = { ...process.env, CLAUDE_PROJECT_DIR: projectDir };
@@ -148,7 +252,7 @@ function runHook(stdin: string, port: number | undefined, projectDir = root) {
     else delete env.AVW_PORT;
     delete env.RF_VILLAGE_PORT;
 
-    const p = spawn(process.execPath, [HOOK], { env });
+    const p = spawn(process.execPath, [HOOK, ...args], { env });
     let out = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));
@@ -209,5 +313,59 @@ describe("hook.mjs as a process", () => {
     expect([a.code, b.code]).toEqual([0, 0]);
     expect(a.out + b.out).toBe("");
     expect(a.ms).toBeLessThan(2000);
+  });
+
+  it("handles Antigravity and Cursor hook processes end-to-end with JSON stdout", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "avw-hook-multi-"));
+    dirs.push(dir);
+    const got: any[] = [];
+    const srv = http.createServer((req, res) => {
+      let b = "";
+      req.on("data", (c) => (b += c));
+      req.on("end", () => {
+        got.push(JSON.parse(b));
+        res.writeHead(204).end();
+      });
+    });
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", () => r()));
+    const port = (srv.address() as any).port;
+
+    const agyRes = await runHook(
+      JSON.stringify({
+        hookEventName: "PreToolUse",
+        conversationId: "agy-1",
+        workspacePaths: [dir],
+        toolCall: { id: "t1", name: "write_to_file", args: { TargetFile: path.join(dir, "a.js") } },
+      }),
+      port,
+      dir,
+      ["--provider", "antigravity"],
+    );
+    const curRes = await runHook(
+      JSON.stringify({
+        hook_event_name: "postToolUse",
+        conversation_id: "cur-1",
+        workspace_roots: [dir],
+        tool_name: "Read",
+        tool_input: { file_path: path.join(dir, "b.js") },
+      }),
+      port,
+      dir,
+      ["--provider", "cursor"],
+    );
+    srv.close();
+
+    expect(agyRes.code).toBe(0);
+    expect(JSON.parse(agyRes.out)).toEqual({ decision: "allow" });
+    expect(curRes.code).toBe(0);
+    expect(JSON.parse(curRes.out)).toEqual({});
+    expect(got).toHaveLength(2);
+    expect(got[0]).toMatchObject({ provider: "antigravity", tool: "Write", path: "a.js" });
+    expect(got[1]).toMatchObject({
+      provider: "cursor",
+      event: "PostToolUse",
+      tool: "Read",
+      path: "b.js",
+    });
   });
 });

@@ -1,6 +1,8 @@
 # Validation & Test Report (`VALIDATION-REPORT.md`)
 
-> Last verified on 2026-12-05 on `main` (working tree, uncommitted) after the UltronView conversion: the `ultronview` npm package (MIT), `ultronview export` and the read-only showcase page.
+> Last verified on 2026-12-06 on `main` (working tree) after opt-in project hooks for Claude Code, Cursor, Antigravity and Codex.
+>
+> Before that, verified on 2026-12-05 after the UltronView conversion: the `ultronview` npm package (MIT), `ultronview export` and the read-only showcase page.
 >
 > Earlier: verified across clean local clones on commit `ea0cf40` (an earlier rename of the code, package and docs), `248c8af` (3D classic robot + example preview), and re-verified after adding the documentation suite. Re-verified on 2026-12-03 on branch `claude/gallant-bohr-kysqvk` after the 360° view, robot animation and UI/UX work. Re-verified again on 2026-12-03 after merging that branch into `main` with the Phase 1 control plane (`0d0f02c`). Re-verified on 2026-12-04 on branch `claude/gallant-bohr-kysqvk` with the paid license gate (Milestone 1), growing villages (2A), neighbour-village flights (2B) and the Command Composer (2C).
 
@@ -11,13 +13,13 @@
 | Check | Command | Latest Observed Result |
 | :--- | :--- | :--- |
 | **Prettier Style Check** | `npm run format:check` | `All matched files use Prettier code style!` |
-| **Vitest Full Suite** | `npm test` (`vitest run`) | `30 passed (30)` test files, `442 passed \| 1 skipped (443)` tests. The skipped one is the POSIX-only "finds a real executable file on PATH", on Windows |
-| **npm Package** | `npm pack --dry-run` | `ultronview-0.1.0.tgz`: `52` files, `906.6 kB` packed, `2.0 MB` unpacked. `LICENSE` is packed; README images, the SVGs and `village-preview.html` are not |
+| **Vitest Full Suite** | `npm test` (`vitest run`) | `30 passed (30)` test files, `450 passed \| 1 skipped (451)` tests. The skipped one is the POSIX-only "finds a real executable file on PATH", on Windows |
+| **npm Package** | `npm pack --dry-run` | `ultronview-0.1.0.tgz`: `52` files, `912.3 kB` packed, `2.1 MB` unpacked. `LICENSE` is packed; README images, the SVGs and `village-preview.html` are not |
 
-### Automated Suite Breakdown (30 Files / 443 Tests)
+### Automated Suite Breakdown (30 Files / 451 Tests)
 - `test/agents.test.ts` (6 tests) — Org hierarchy (`buildOrg`), subagent job titles (`orgTitle`), agent comms links, row wrapping (`splitRows`, `layoutOrg` with a box), spine edge routing (`orgEdgePath`), card-edge clipping (`clipToCard`) and fit scale (`chartScale`)
 - `test/board.test.ts` (15 tests) — Message validation, secret filtering (`looksLikeSecret`), JSONL storage, coverage reads
-- `test/cli-serve.test.ts` (10 tests) — Real CLI spawn (`serve --demo`), repo task/git scanning, hooks install/remove, invalid config exits, starting through npm-style links (a linked package folder and the global `avw` link), bare `ultronview` watching the current folder on the next free port, `--version` and help with no license step, `prompt --global` / `--npx`, and `quickstart` (config, guard + usage hooks, village and proxy; an existing config left alone)
+- `test/cli-serve.test.ts` (10 tests) — Real CLI spawn (`serve --demo`), repo task/git scanning, hooks install/remove, invalid config exits, starting through npm-style links (a linked package folder and the global `avw` link), bare `ultronview` watching the current folder on the next free port (writing no hook files, printing the `hooks install` tip), `--version` and help with no license step, `prompt --global` / `--npx`, and `quickstart` (config, guard + usage hooks, village and proxy; an existing config left alone)
 - `test/config.test.ts` (6 tests) — Config schema defaults, `"growth"` validation, strict error messages
 - `test/control-prompt.test.ts` (68 tests, 1 skipped on Windows) — `POST /control/prompt`: strict request checks (`sanitizePromptRequest`), CLI arguments and environment (`cliArgs`, `childEnv` with `AVW_SESSION`), CLI lookup with no shell including Windows `.cmd` shims (`resolveCli`), `startRun` with the prompt on stdin and late errors handled, HTTP guards (`405`, `421`, `403`, `415`, `413`, `400`, `404`), unregistered, symlinked and missing village roots, runs (argv, cwd, environment, stdin, file edits, Codex, scoped helpers, the 4-run cap also for simultaneous commands, missing CLI), steering notes (queue, signed delivery once, cap also for simultaneous notes, expiry, resume, the real hook printing a signed note and ignoring a forged one), private active files, and the Command Composer view model including a robot that leaves while picked
 - `test/control.test.ts` (18 tests) — Guardrail fields in `validateEvent` (usage, cost, alerts, owner, control), `/state` burn over HTTP, guarded tool calls and `/control/session` Pause, Resume, Approve, Block and budget cap, bad control requests refused
@@ -29,8 +31,8 @@
 - `test/fleet.test.ts` (6 tests) — `/fleet/messages` HTTP validation, filtering, in-memory `--demo` isolation
 - `test/guardrails.test.ts` (28 tests) — Usage and burn totals, loop detector (failure streaks, repeated edits, resets), conflict detector (two sessions writing one file), agent control holds, proxy alerts, owner labels and `publicState` privacy
 - `test/hook-guard.test.ts` (11 tests) — `--guard` holds with Approve / Block and fail-open, `AVW_OWNER` labels, transcript usage reading (numbers and model names only), and knowing when Claude Code's spend already goes through the local proxy
-- `test/hook.test.ts` (27 tests) — `hook.mjs` process isolation, stdin parsing, secret sanitization, exit 0 guarantees
-- `test/install-hooks.test.ts` (12 tests) — Safe `.claude/settings.local.json` updates, legacy hook upgrades (hooks an npm or npx install, or an older name, wrote), a hook file in npx's cache, `--guard` / `--guard-timeout` and `--read-usage` options
+- `test/hook.test.ts` (30 tests) — `hook.mjs` process isolation, stdin parsing, secret sanitization, exit 0 guarantees; Cursor, Antigravity and Codex payloads (event and tool names, `toolCall`, `apply_patch` paths from `patch` or `command`, never the patch text) and each tool's allow / deny reply
+- `test/install-hooks.test.ts` (17 tests) — Safe `.claude/settings.local.json` updates, legacy hook upgrades (hooks an npm or npx install, or an older name, wrote), a hook file in npx's cache, `--guard` / `--guard-timeout` and `--read-usage` options; `.cursor/hooks.json`, `.agents/hooks.json` and `.codex/hooks.json` install and remove, `--provider` selection, and `installedHookProviders` (reads only)
 - `test/msg.test.ts` (6 tests) — `ultronview msg send|inbox|thread` both live (HTTP) and offline (JSONL)
 - `test/multi-project.test.ts` (4 tests) — Config `neighbors`, combined server routing, auto-port collision avoidance
 - `test/pano-model.test.ts` (16 tests) — 360° look/zoom limits, look directions, drag-to-look, compass headings, view cone, walkable ground (buildings, stream, bridges, sea), street network & chevrons, walking routes, height-aware sight lines (`sightClear`) and minimap round trips

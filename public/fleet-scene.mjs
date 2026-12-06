@@ -4,7 +4,7 @@ import { HALL_ID, coverageBar, kindStyle, memberSpot } from "./fleet-model.mjs";
 import { truncate } from "./render-model.mjs";
 
 const FONT = 'system-ui, "Segoe UI", Arial, sans-serif';
-const FALLBACK = "hsl(220 10% 50%)";
+const FALLBACK = "hsl(218 12% 40%)";
 
 let PX = 1;
 

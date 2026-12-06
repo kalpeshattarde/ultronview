@@ -11,7 +11,14 @@ import { GUARD_TIMEOUT, USAGE_LIMITS } from "../src/contract.mjs";
 import { isEntryPoint } from "../src/entry.mjs";
 import { exportStaticSite, packageVersion } from "../src/export.mjs";
 import { sessionFromEnv } from "../src/hook.mjs";
-import { checkGuardTimeout, inNpxCache, installHooks } from "../src/install-hooks.mjs";
+import {
+  checkGuardTimeout,
+  HOOK_COMMAND,
+  inNpxCache,
+  installAllHooks,
+  installedHookProviders,
+  normalizeHookProviders,
+} from "../src/install-hooks.mjs";
 import {
   findFreePort,
   findInstanceForProject,
@@ -53,7 +60,7 @@ Usage:
   ultronview export      [--project <path> ...] [--projects <p1,p2>] [--out <dir>] [--demo]
   ultronview ensure      [--project <path> ...] [--projects <p1,p2>] [--port <number|auto>]
   ultronview list
-  ultronview hooks       install|remove [--project <path>] [--autostart] [--guard [--guard-timeout <sec>]] [--read-usage]
+  ultronview hooks       install|remove [--project <path>] [--provider <all|claude|cursor|antigravity|codex>] [--autostart] [--guard [--guard-timeout <sec>]] [--read-usage]
   ultronview proxy       [--port 4320] [--budget <usd>] [--daily-budget <usd>] [--max-rpm <n>] [--project <path>]
   ultronview emit        --project <path> --provider <name> --event <PreToolUse|...> [--tool <tool>] [--path <file>] [--session <id>]
   ultronview msg         send|inbox|thread [--project <path>] ...
@@ -86,6 +93,7 @@ Options:
                       or ULTRONVIEW_PORT / AVW_PORT when set)
   --out <dir>         With export, the folder to write (default: dist): new, empty, or an earlier export
   --background        Start serve detached in the background and exit
+  --provider <list>   With hooks, which tools: all (default), claude, cursor, antigravity, codex
   --autostart         With hooks install, start UltronView automatically on SessionStart
   --guard             With hooks install, make PreToolUse wait while a session is paused, over its
                       budget, or held for a loop / conflict, until you press Approve or Block
@@ -254,6 +262,20 @@ async function loadPrimaryAndExpand(projectDirs, fixedPort) {
   return { primaryConfig, dirs: projectDirs };
 }
 
+/**
+ * Hooks are opt-in: serve never writes hook files into a project. When a watched folder has no
+ * UltronView hooks yet, print how to add them.
+ */
+async function printHooksTip(dirs) {
+  for (const dir of dirs) {
+    if ((await installedHookProviders(dir)).length) continue;
+    console.log(
+      `Tip: to show your Claude Code, Cursor, Antigravity or Codex sessions as robots, run:\n  ${CLI} hooks install --project "${dir}"`,
+    );
+    return;
+  }
+}
+
 async function cmdServe(argv) {
   if (argv.includes("--help") || argv.includes("-h")) {
     console.log(HELP);
@@ -305,6 +327,7 @@ async function cmdServe(argv) {
     `UltronView (${label}) on ${url} (Ctrl+C to stop)${demo ? " [demo]" : ""}\n` +
       "Keep this window open: the village runs only while this command does.",
   );
+  if (!demo) await printHooksTip(dirs);
   if (argv.includes("--open")) openUrl(url);
   if (dirs.length > 1) {
     console.log(
@@ -327,6 +350,7 @@ async function cmdServe(argv) {
 
 async function cmdEnsure(argv) {
   const rawDirs = await resolveProjectDirs(argv);
+  const demo = argv.includes("--demo");
   const portSpec = parsePortOverride(argv);
   const { primaryConfig, dirs } = await loadPrimaryAndExpand(rawDirs, portSpec.port);
 
@@ -366,7 +390,7 @@ async function cmdEnsure(argv) {
     port = await findFreePort(preferredPort + 1);
   }
 
-  const ok = await spawnBackgroundServe(dirs, port, argv.includes("--demo"));
+  const ok = await spawnBackgroundServe(dirs, port, demo);
   if (!ok) {
     console.error(`Could not confirm UltronView started on http://127.0.0.1:${port}.`);
     return 1;
@@ -396,7 +420,7 @@ async function cmdHooks(argv) {
   const action = argv[0];
   if (!action || action === "--help" || action === "-h") {
     console.log(
-      `Usage:\n  ${CLI} hooks install --project <path> [--autostart] [--guard [--guard-timeout <sec>]] [--read-usage]\n  ${CLI} hooks remove --project <path>`,
+      `Usage:\n  ${CLI} hooks install --project <path> [--provider <all|claude|cursor|antigravity|codex>] [--autostart] [--guard [--guard-timeout <sec>]] [--read-usage]\n  ${CLI} hooks remove --project <path> [--provider <all|claude|cursor|antigravity|codex>]`,
     );
     return action ? 0 : 1;
   }
@@ -405,6 +429,7 @@ async function cmdHooks(argv) {
   }
   const rest = argv.slice(1);
   const projectRoot = await assertProjectDir(readFlag(rest, "project"));
+  const providers = normalizeHookProviders(readFlagAll(rest, "provider"));
   const remove = action === "remove";
   const autostart = rest.includes("--autostart");
   const guard = rest.includes("--guard");
@@ -415,22 +440,38 @@ async function cmdHooks(argv) {
   const guardTimeout =
     rawTimeout === undefined ? GUARD_TIMEOUT.default : checkGuardTimeout(rawTimeout);
   const readUsage = rest.includes("--read-usage");
-  const r = await installHooks(projectRoot, { remove, autostart, guard, guardTimeout, readUsage });
+  const r = await installAllHooks(projectRoot, {
+    providers,
+    remove,
+    autostart,
+    guard,
+    guardTimeout,
+    readUsage,
+  });
   if (remove) {
-    console.log(
-      r.removed.length
-        ? `Removed UltronView hooks for ${r.removed.length} events from ${r.file}.`
-        : "No UltronView hooks were found. Nothing changed.",
-    );
-    console.log("Restart Claude Code to stop sending events.");
-  } else {
-    if (r.added.length) {
-      console.log(`Added UltronView hooks for ${r.added.length} events to ${r.file}.`);
-      if (r.unchanged.length) console.log(`${r.unchanged.length} were already there.`);
+    if (r.removedProviders.length) {
+      console.log(`Removed UltronView hooks for ${r.removedProviders.join(", ")}:`);
+      for (const item of r.results.filter((x) => x.removed.length)) {
+        console.log(`  - ${item.label}: ${item.file} (${item.removed.length} events)`);
+      }
     } else {
-      console.log("UltronView hooks were already set up. Nothing changed.");
+      console.log("No UltronView hooks were found. Nothing changed.");
     }
-    console.log(`Hook target: ${r.hookCommand}`);
+    console.log("Restart Claude Code, Cursor, Antigravity, or Codex to stop sending events.");
+  } else {
+    if (r.addedProviders.length) {
+      console.log(`Added UltronView hooks for ${r.addedProviders.join(", ")}:`);
+      for (const item of r.results) {
+        if (item.added.length) {
+          console.log(`  - ${item.label}: ${item.file} (${item.added.length} events)`);
+        }
+      }
+    } else {
+      console.log(
+        `UltronView hooks were already set up for ${r.results.map((x) => x.label).join(", ")}. Nothing changed.`,
+      );
+    }
+    console.log(`Hook target: ${HOOK_COMMAND}`);
     if (r.guard) {
       console.log(
         `Guard mode: PreToolUse now waits (up to ${r.guardTimeout}s) while a session is paused, over budget, or held for a loop or conflict. Approve or Block it in the village.`,
@@ -438,13 +479,23 @@ async function cmdHooks(argv) {
     }
     if (r.readUsage) {
       console.log(
-        "Usage reading: token counts and model names are read from the Claude Code transcript (never its text).",
+        "Usage reading (Claude Code): token counts and model names are read from the transcript (never its text).",
+      );
+    }
+    if (r.providers.includes("codex")) {
+      console.log(
+        "Codex: hooks are on by default in Codex 0.145 and later. Review and trust the new hooks with /hooks in Codex.",
+      );
+    }
+    if (r.providers.includes("antigravity")) {
+      console.log(
+        `Antigravity: trust the folder so its hooks load. Antigravity blocks tool calls when a PreToolUse hook cannot run, so run "${CLI} hooks remove --project ${projectRoot}" before you uninstall or move UltronView.`,
       );
     }
     console.log("Your other settings were kept. .claude/settings.json was not touched.");
     if (inNpxCache()) console.log(NPX_HOOKS_NOTE);
     console.log(
-      `Restart Claude Code to load hooks, then run: ${CLI} serve --project ${projectRoot}`,
+      `Restart Claude Code, Cursor, Antigravity, or Codex to load hooks, then run: ${CLI} serve --project ${projectRoot}`,
     );
   }
   return 0;
@@ -719,9 +770,9 @@ Usage:
   ultronview quickstart [--dir <path>] [--port <number|auto>] [--proxy-port <n>] [--budget <usd>]
                         [--daily-budget <usd>] [--max-rpm <n>] [--no-open]
 
-It writes ${CONFIG_FILENAME} if the folder has none, installs the Claude Code hooks
-(--guard --read-usage), starts the village on 127.0.0.1 and the usage proxy, opens the browser,
-and prints the base URL settings for PowerShell and bash. Ctrl+C stops both.
+It writes ${CONFIG_FILENAME} if the folder has none, installs hooks for Claude Code, Cursor,
+Antigravity, and Codex (--guard --read-usage), starts the village on 127.0.0.1 and the usage
+proxy, opens the browser, and prints the base URL settings for PowerShell and bash. Ctrl+C stops both.
 `;
 
 async function fileExists(file) {
@@ -756,8 +807,8 @@ async function cmdQuickstart(argv) {
   }
   const config = await loadConfigOrThrow(projectRoot, { port: portSpec.port });
 
-  // 2. Claude Code hooks: guarded tool calls and transcript usage.
-  const hooks = await installHooks(projectRoot, {
+  // 2. Project hooks for Claude Code, Cursor, Antigravity, and Codex.
+  const hooks = await installAllHooks(projectRoot, {
     guard: true,
     guardTimeout: GUARD_TIMEOUT.default,
     readUsage: true,
@@ -813,10 +864,11 @@ async function cmdQuickstart(argv) {
     dailyBudgetUsd ? `$${dailyBudgetUsd.toFixed(2)} per day` : null,
     maxCallsPerMin ? `${maxCallsPerMin} calls per minute per session` : null,
   ].filter(Boolean);
+  const hookFiles = hooks.results.map((x) => `${x.label}: ${x.file}`).join(", ");
   console.log(`UltronView is running for ${config.projectName}.
   Village:      ${url}${running ? " (already running)" : ""}
   Usage proxy:  ${base}  (limits: ${limits.length ? limits.join(" · ") : "none; add --budget, --daily-budget or --max-rpm"})
-  Hooks:        ${hooks.added.length ? `guard + usage added to ${hooks.file}` : `already set up in ${hooks.file}`}
+  Hooks:        ${hooks.addedProviders.length ? `guard hooks added (${hookFiles})` : `already set up (${hookFiles})`}
   Config:       ${createdConfig ? `created ${configFile}` : `using ${configFile}`}
 
 Point your agents at the proxy (prompts, completions and API keys pass straight through; only usage

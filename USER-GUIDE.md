@@ -89,8 +89,8 @@ The card at the top right names where you stand (building, bridge, or street).
 ---
 
 ## 4. Watching Your Real Coding Sessions
-1. **Claude Code:** Run `ultronview hooks install --project ../my-app --autostart` and restart Claude Code. Install UltronView globally first (`npm install -g ultronview`): hooks installed through `npx` point into npx's cache, which npm may clear.
-2. **Any AI Tool (Antigravity, Codex, Gemini, Cursor, Ollama):** Use `npx ultronview ensure --project ../my-app --port auto` + `npx ultronview emit ...` (see [PROMPT-GUIDE.md](PROMPT-GUIDE.md) and [PROMPTS.md](PROMPTS.md)).
+1. **Claude Code, Cursor, Antigravity and Codex:** Run `ultronview hooks install --project ../my-app --autostart` and restart your agent (`--provider cursor` picks one tool). Install UltronView globally first (`npm install -g ultronview`): hooks installed through `npx` point into npx's cache, which npm may clear. Hooks are opt-in; `ultronview` and `serve` never write them.
+2. **Any other AI tool (Gemini, Copilot, Aider, Ollama):** Use `npx ultronview ensure --project ../my-app --port auto` + `npx ultronview emit ...` (see [PROMPT-GUIDE.md](PROMPT-GUIDE.md) and [PROMPTS.md](PROMPTS.md)).
 
 ---
 

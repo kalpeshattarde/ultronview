@@ -11,7 +11,7 @@
 ## 1. Ground Rules
 
 1. **Verify Before Declaring Done:**
-   - After every milestone, run `npm run format`, `npm run format:check` and `npm test` (from PowerShell on Windows) until all pass: 30 Vitest files, 443 tests.
+   - After every milestone, run `npm run format`, `npm run format:check` and `npm test` (from PowerShell on Windows) until all pass: 30 Vitest files, 451 tests.
    - Always run `npm run format:check` and `npm test` before committing or reporting completion.
    - When you touch `tools/blender/`, also run `python3 -m unittest discover -s tools/blender/tests`.
 2. **Localhost & Security Boundaries (`src/server.mjs`, `src/hook.mjs`, `src/proxy.mjs`, `src/board.mjs`, `src/prompt-dispatch.mjs`, `src/steer.mjs`, `src/export.mjs`):**
@@ -27,7 +27,7 @@
      - relative `path`, and bash `program`/`category`;
      - a neighbour's `target` key and relative path;
      - numeric `usage` with a model name.
-   - **Opt-in only:** guard hooks (`--guard`), transcript usage (`--read-usage`) and the usage proxy (`ultronview proxy`). The proxy reads only response `usage`/`model`; it never stores or forwards prompt/completion text, headers or API keys to the village.
+   - **Opt-in only:** project hooks (`hooks install` or `quickstart`; `ultronview`, `serve` and `ensure` never write hook files, and only print the install command), guard hooks (`--guard`), transcript usage (`--read-usage`) and the usage proxy (`ultronview proxy`). The proxy reads only response `usage`/`model`; it never stores or forwards prompt/completion text, headers or API keys to the village.
    - **`POST /control/prompt`** (Command Composer):
      - Keep the Origin check, the JSON body cap and strict field checks (`sanitizePromptRequest`).
      - A target folder must resolve (`realpath`) to exactly a registered village root; never fall back to another village.
@@ -80,7 +80,7 @@
 7. **Open Source, Solo Developer Scope:**
    - **License:** UltronView is MIT-licensed (`LICENSE`, `"license": "MIT"`) and published to npm as `ultronview`, so `package.json` has no `"private"`.
    - **No gate:** there is no license gate. `activate`, `deactivate` and `status` only print a note that no key is needed.
-   - **Scope:** UltronView is for solo developers on their own machine. Do not add team hubs, auth or logins, remote telemetry relays, GitHub webhooks, crowds of developers, or new IDE hook integrations (Claude Code hooks, `emit` and the git scan cover it).
+   - **Scope:** UltronView is for solo developers on their own machine. Do not add team hubs, auth or logins, remote telemetry relays, GitHub webhooks, or crowds of developers (local project hooks for Claude Code, Cursor, Antigravity, and Codex, plus `emit` and the git scan, cover solo agents).
    - **Packed files:** `package.json` `files` decides what npm ships. Keep README images, the SVGs and `village-preview.html` out of the tarball.
 8. **Windows & PowerShell 5.1 Compatibility:**
    - Use `;` and `$LASTEXITCODE` checks instead of `&&` in Windows PowerShell 5.1.
@@ -95,7 +95,7 @@
 
 | Command | Purpose |
 | :--- | :--- |
-| `npm test` | Run all 30 Vitest suites (443 tests across Node and CLI end-to-end) |
+| `npm test` | Run all 30 Vitest suites (451 tests across Node and CLI end-to-end) |
 | `npm run format` | Format JS, MJS, TS, CSS, HTML, and JSON files with Prettier |
 | `npm run format:check` | Verify Prettier code formatting across matched files |
 | `npm run demo` | Serve the current repo in demo mode (`node bin/avw.mjs serve --demo`) |

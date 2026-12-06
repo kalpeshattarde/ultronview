@@ -549,7 +549,7 @@ describe("startRun", () => {
   });
 
   it("starts the CLI with no shell and hands it the prompt on stdin, shell characters inert", async () => {
-    const cwd = await tmpDir("avw-run-");
+    const cwd = await realpath(await tmpDir("avw-run-"));
     const fake = await fakeCliScript();
     const child = await startRun({
       command: process.execPath,

@@ -111,21 +111,21 @@ function hash2(x, y, seed = 0) {
 }
 
 const ROLE_COLORS = Object.freeze({
-  lead: 0x3f86ff,
-  subagent: 0xa070ff,
-  antigravity: 0xd04ae6,
-  commit: 0xd04ae6,
-  chatgpt: 0x19c39a,
-  gemini: 0x35a4f0,
+  lead: 0x2e95ff,
+  subagent: 0x9b6eff,
+  antigravity: 0xd44ee8,
+  commit: 0xd44ee8,
+  chatgpt: 0x19c496,
+  gemini: 0x2fb4f5,
   cursor: 0x7a6cff,
   local: 0xff8c2e,
-  copilot: 0x5a8cff,
-  aider: 0xf0508a,
+  copilot: 0x4f8eff,
+  aider: 0xf0487e,
 });
-const EYE_RED = 0xff2412;
+const EYE_RED = 0xff1e2d;
 
 function accentFor(role) {
-  return Object.hasOwn(ROLE_COLORS, role) ? ROLE_COLORS[role] : 0x3f86ff;
+  return Object.hasOwn(ROLE_COLORS, role) ? ROLE_COLORS[role] : 0x2e95ff;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -184,91 +184,91 @@ const std = (key, color, roughness = 0.85, metalness = 0, extra = {}) =>
 
 const M = {
   get stone() {
-    return std("stone", 0xbdb5a6, 0.88);
+    return std("stone", 0xb9c0c9, 0.88);
   },
   get stoneDark() {
-    return std("stoneDark", 0x8a8378, 0.9);
+    return std("stoneDark", 0x7c8490, 0.9);
   },
   get brick() {
-    return std("brick", 0x9a4b34, 0.9);
+    return std("brick", 0x8c3a3c, 0.9);
   },
   get brickDark() {
-    return std("brickDark", 0x6e3424, 0.9);
+    return std("brickDark", 0x612629, 0.9);
   },
   get roof() {
-    return std("roof", 0x6b3127, 0.7);
+    return std("roof", 0x8c2732, 0.7);
   },
   get slate() {
-    return std("slate", 0x3d4652, 0.62, 0.1);
+    return std("slate", 0x343e4b, 0.62, 0.1);
   },
   get wood() {
-    return std("wood", 0x7a5636, 0.85);
+    return std("wood", 0x6b4f3a, 0.85);
   },
   get woodDark() {
-    return std("woodDark", 0x4e3521, 0.85);
+    return std("woodDark", 0x423022, 0.85);
   },
   get concrete() {
-    return std("concrete", 0xa6aaab, 0.92);
+    return std("concrete", 0x9ea6b0, 0.92);
   },
   get plaster() {
-    return std("plaster", 0xe7e1d4, 0.9);
+    return std("plaster", 0xe3e8ef, 0.9);
   },
   get steel() {
-    return std("steel", 0x9aa3ad, 0.32, 0.9);
+    return std("steel", 0xa6b1be, 0.32, 0.9);
   },
   get steelDark() {
-    return std("steelDark", 0x474d55, 0.42, 0.85);
+    return std("steelDark", 0x3d444f, 0.42, 0.85);
   },
   get copper() {
-    return std("copper", 0x5b9e88, 0.55, 0.35);
+    return std("copper", 0x4d998a, 0.55, 0.35);
   },
   get brass() {
-    return std("brass", 0xc9a046, 0.3, 1);
+    return std("brass", 0xc9a34c, 0.3, 1);
   },
   get glass() {
-    return std("glass", 0x16222c, 0.06, 0.9);
+    return std("glass", 0x14222e, 0.06, 0.9);
   },
   get sand() {
-    return std("sand", 0xd3bd8c, 0.95);
+    return std("sand", 0xc2c9d2, 0.95);
   },
   get earth() {
-    return std("earth", 0x6a4b31, 0.97);
+    return std("earth", 0x594a3c, 0.97);
   },
   get hazard() {
-    return std("hazard", 0xe2b11f, 0.6, 0.2);
+    return std("hazard", 0xe5b424, 0.6, 0.2);
   },
   get redPaint() {
-    return std("redPaint", 0xbb3326, 0.55, 0.2);
+    return std("redPaint", 0xc42235, 0.55, 0.2);
   },
   get whitePaint() {
-    return std("whitePaint", 0xecebe6, 0.6, 0.1);
+    return std("whitePaint", 0xeaf0f6, 0.6, 0.1);
   },
   get leafA() {
-    return std("leafA", 0x3f7a31, 0.9, 0, { flatShading: true });
+    return std("leafA", 0x34704d, 0.9, 0, { flatShading: true });
   },
   get leafB() {
-    return std("leafB", 0x56913a, 0.9, 0, { flatShading: true });
+    return std("leafB", 0x498a61, 0.9, 0, { flatShading: true });
   },
   get leafC() {
-    return std("leafC", 0x2f5f2c, 0.9, 0, { flatShading: true });
+    return std("leafC", 0x28583e, 0.9, 0, { flatShading: true });
   },
   get bark() {
-    return std("bark", 0x5a4130, 0.95);
+    return std("bark", 0x4e3c30, 0.95);
   },
   get rock() {
-    return std("rock", 0x86817a, 0.95, 0, { flatShading: true });
+    return std("rock", 0x7a808a, 0.95, 0, { flatShading: true });
   },
   get window() {
-    return std("window", 0x2a2118, 0.4, 0.1, { emissive: 0xffb45e, emissiveIntensity: 0.2 });
+    return std("window", 0x202630, 0.4, 0.1, { emissive: 0xffb866, emissiveIntensity: 0.2 });
   },
   get windowActive() {
-    return std("windowActive", 0x2a2118, 0.4, 0.1, {
-      emissive: 0xffd28c,
+    return std("windowActive", 0x202630, 0.4, 0.1, {
+      emissive: 0xffd48f,
       emissiveIntensity: 0.9,
     });
   },
   get lamp() {
-    return std("lamp", 0x332a1c, 0.3, 0, { emissive: 0xffc46e, emissiveIntensity: 0.1 });
+    return std("lamp", 0x2a2d36, 0.3, 0, { emissive: 0xffc66e, emissiveIntensity: 0.1 });
   },
 };
 
@@ -485,15 +485,15 @@ function grainCanvas() {
 }
 
 function cobble(ctx, x, y, w, h, r) {
-  ctx.fillStyle = "#8f846f";
+  ctx.fillStyle = "#7d838d";
   ctx.fillRect(x, y, w, h);
   const n = Math.round((w * h) / 140);
   for (let i = 0; i < n; i += 1) {
     const sx = x + r() * w;
     const sy = y + r() * h;
     const s = 4 + r() * 6;
-    const tone = 150 + Math.floor(r() * 50);
-    ctx.fillStyle = `rgb(${tone},${tone - 8},${tone - 22})`;
+    const tone = 148 + Math.floor(r() * 48);
+    ctx.fillStyle = `rgb(${tone - 6},${tone - 2},${tone + 6})`;
     ctx.beginPath();
     ctx.ellipse(sx, sy, s, s * (0.7 + r() * 0.3), r() * 3, 0, TAU);
     ctx.fill();
@@ -512,7 +512,7 @@ function groundTexture(
   const px = S / n;
   const c = canvas(S, S);
   const ctx = c.getContext("2d");
-  const base = valueNoiseCanvas(192, seed * 10, 6, [58, 92, 38], [112, 150, 64]);
+  const base = valueNoiseCanvas(192, seed * 10, 6, [48, 86, 62], [98, 146, 108]);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(base, 0, 0, S, S);
   ctx.fillStyle = ctx.createPattern(grainCanvas(), "repeat");
@@ -523,7 +523,7 @@ function groundTexture(
   for (let i = 0; i < n * 2; i += 2) ctx.fillRect(0, (i * px) / 2, S, px / 2);
   ctx.globalAlpha = 1;
   // Wilder, darker ground in the rim round the clearing
-  ctx.fillStyle = "rgba(24,46,16,0.16)";
+  ctx.fillStyle = "rgba(18,38,28,0.16)";
   ctx.fillRect(0, 0, S, px);
   ctx.fillRect(0, S - px, S, px);
   ctx.fillRect(0, px, px, S - 2 * px);
@@ -537,20 +537,20 @@ function groundTexture(
     const x = col * px;
     const y = row * px;
     if (t.kind === "field") {
-      ctx.fillStyle = "#7a5a36";
+      ctx.fillStyle = "#69533c";
       ctx.fillRect(x + 2, y + 2, px - 4, px - 4);
       const rows = 7;
       for (let i = 0; i < rows; i += 1) {
         const k = ((i + 0.5) / rows) * (px - 8) + 4;
-        ctx.fillStyle = (col + row) % 3 === 0 ? "#c9a447" : "#6f9a3c";
+        ctx.fillStyle = (col + row) % 3 === 0 ? "#c9a447" : "#5a9163";
         if (t.dir === "col") ctx.fillRect(x + k - 3, y + 5, 6, px - 10);
         else ctx.fillRect(x + 5, y + k - 3, px - 10, 6);
       }
     } else {
-      ctx.fillStyle = "rgba(150,190,90,0.35)";
+      ctx.fillStyle = "rgba(120,180,140,0.3)";
       ctx.fillRect(x, y, px, px);
       for (let i = 0; i < 26; i += 1) {
-        ctx.fillStyle = ["#f1e9c6", "#e6c34a", "#c86aa8", "#9fb7ff"][i % 4];
+        ctx.fillStyle = ["#e8eff5", "#e6c34a", "#d45a6e", "#9fb7ff"][i % 4];
         ctx.fillRect(x + r() * px, y + r() * px, 3, 3);
       }
     }
@@ -561,8 +561,8 @@ function groundTexture(
     const gx = (cell.col + 0.5) * px;
     const gy = (cell.row + 0.5) * px;
     const grad = ctx.createRadialGradient(gx, gy, px * 0.2, gx, gy, px * 0.95);
-    grad.addColorStop(0, "rgba(120,100,72,0.75)");
-    grad.addColorStop(1, "rgba(120,100,72,0)");
+    grad.addColorStop(0, "rgba(92,98,106,0.68)");
+    grad.addColorStop(1, "rgba(92,98,106,0)");
     ctx.fillStyle = grad;
     ctx.fillRect(gx - px, gy - px, px * 2, px * 2);
   }
@@ -584,12 +584,12 @@ function groundTexture(
     const col = Math.floor(fx / px);
     const row = Math.floor(fy / px);
     if (key.has(`${col},${row}`)) continue;
-    ctx.fillStyle = ["#f1e9c6", "#e6c34a", "#c86aa8", "#ffffff"][i % 4];
+    ctx.fillStyle = ["#e8eff5", "#e6c34a", "#d45a6e", "#9fb7ff"][i % 4];
     ctx.globalAlpha = 0.55;
     ctx.fillRect(fx, fy, 2.5, 2.5);
   }
   ctx.globalAlpha = 0.045;
-  ctx.strokeStyle = "#0e1a08";
+  ctx.strokeStyle = "#0a1612";
   ctx.lineWidth = 2;
   for (let i = 1; i < n; i += 1) {
     ctx.beginPath();
@@ -991,8 +991,8 @@ function makeSkyMaterial() {
 }
 
 const SKY = {
-  day: { top: 0x3b78c9, horizon: 0xcfe2ef, bottom: 0x8fa7b3, sun: 0xfff0d0, sharp: 900 },
-  night: { top: 0x040818, horizon: 0x1b2746, bottom: 0x060a14, sun: 0x9fb6ff, sharp: 2600 },
+  day: { top: 0x2c64b0, horizon: 0xc8d9ea, bottom: 0x7e94a6, sun: 0xfff3e0, sharp: 900 },
+  night: { top: 0x050812, horizon: 0x131d34, bottom: 0x05070e, sun: 0x9ab8ff, sharp: 2600 },
 };
 
 function applySky(material, night, sunDir) {
@@ -1013,13 +1013,13 @@ function buildEnvironment(renderer, night) {
   env.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat));
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(48, 32),
-    new THREE.MeshBasicMaterial({ color: night ? 0x06080c : 0x3c4a30 }),
+    new THREE.MeshBasicMaterial({ color: night ? 0x05070d : 0x36443a }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -4;
   env.add(ground);
   const panel = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(night ? 0x5a6a9a : 0xffffff).multiplyScalar(night ? 1.2 : 3),
+    color: new THREE.Color(night ? 0x5c78b8 : 0xffffff).multiplyScalar(night ? 1.25 : 3),
   });
   for (const [x, y, z, w, h] of [
     [-18, 22, 10, 18, 5],
@@ -1078,9 +1078,9 @@ function islandBody(seed, size = ISLAND_SIZE) {
   const { min, max } = g.boundingBox;
   const pos = g.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const earth = new THREE.Color(0x6b4a2f);
-  const rock = new THREE.Color(0x7c766f);
-  const deep = new THREE.Color(0x4a4643);
+  const earth = new THREE.Color(0x5c4738);
+  const rock = new THREE.Color(0x6f757e);
+  const deep = new THREE.Color(0x3b4048);
   const c = new THREE.Color();
   const cx = size / 2;
   for (let i = 0; i < pos.count; i += 1) {
@@ -1627,7 +1627,7 @@ const BUILDERS = {
     cyl(g, M.stone, 0, 0.04, 0, 1.7, 0.08, 48);
     cyl(g, M.stoneDark, 0, 0.05, 0, 1.25, 0.09, 48);
     cyl(g, M.stone, 0, 0.22, 0, 0.95, 0.36, 36);
-    const water = cyl(g, std("pool", 0x2c7896, 0.05, 0.3), 0, 0.37, 0, 0.86, 0.04, 36);
+    const water = cyl(g, std("pool", 0x256f8c, 0.05, 0.3), 0, 0.37, 0, 0.86, 0.04, 36);
     water.castShadow = false;
     cyl(g, M.stone, 0, 0.75, 0, 0.12, 0.9, 14);
     cyl(g, M.stone, 0, 1.2, 0, 0.42, 0.1, 24);
@@ -2948,7 +2948,7 @@ function finishRobot(root, j, m, accent, extra = {}) {
     G.ring(0.6, 0.67),
     owned(
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(0x6fb6ff).multiplyScalar(2.2),
+        color: new THREE.Color(0x4cb8ff).multiplyScalar(2.2),
         transparent: true,
         opacity: 0.9,
         blending: THREE.AdditiveBlending,
@@ -3751,7 +3751,7 @@ export function createScene3D(opts) {
   const waterNormals = waterNormalTexture();
   waterNormals.repeat.set(56, 56);
   const seaMat = new THREE.MeshStandardMaterial({
-    color: 0x1d6584,
+    color: 0x185c78,
     roughness: 0.24,
     metalness: 0.08,
     normalMap: waterNormals,
@@ -3766,7 +3766,7 @@ export function createScene3D(opts) {
   streamNormals.repeat.set(6, 1);
   streamNormals.needsUpdate = true;
   const streamMat = new THREE.MeshStandardMaterial({
-    color: 0x2b7090,
+    color: 0x246b89,
     roughness: 0.08,
     metalness: 0.15,
     normalMap: streamNormals,
@@ -3778,12 +3778,12 @@ export function createScene3D(opts) {
     transparent: true,
     opacity: 0.85,
     roughness: 0.2,
-    emissive: 0x335566,
+    emissive: 0x2f5366,
     emissiveIntensity: 0.2,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  scene.fog = new THREE.Fog(0xcfe2ef, 120, 600);
+  scene.fog = new THREE.Fog(SKY.day.horizon, 120, 600);
 
   const sprite = spriteTexture();
   const fx = {
@@ -4760,7 +4760,7 @@ export function createScene3D(opts) {
   }
 
   /** Ground ring colours: teal while spending, amber for a fast burn, crimson for a loop or conflict. */
-  const HEAT_COLORS = { normal: 0x2fd6c0, high: 0xffb020, alert: 0xff1a3c };
+  const HEAT_COLORS = { normal: 0x26d8be, high: 0xffad24, alert: 0xff1c3a };
 
   /**
    * The heat ring under a robot, made the first time it has something to show. It stays on the
@@ -5105,17 +5105,17 @@ export function createScene3D(opts) {
 
   // ------------------------------------------------------------------ day / night
   const cDay = {
-    hemiSky: new THREE.Color(0xdfeeff),
-    hemiGround: new THREE.Color(0x4d5a36),
-    sun: new THREE.Color(0xfff1dc),
-    sea: new THREE.Color(0x1d6584),
+    hemiSky: new THREE.Color(0xdceafc),
+    hemiGround: new THREE.Color(0x415244),
+    sun: new THREE.Color(0xfff3e0),
+    sea: new THREE.Color(0x185c78),
     fog: new THREE.Color(SKY.day.horizon),
   };
   const cNight = {
-    hemiSky: new THREE.Color(0x5168a8),
-    hemiGround: new THREE.Color(0x1a2130),
-    sun: new THREE.Color(0xa9bcff),
-    sea: new THREE.Color(0x08192b),
+    hemiSky: new THREE.Color(0x4b68a8),
+    hemiGround: new THREE.Color(0x141b28),
+    sun: new THREE.Color(0xa6bdff),
+    sea: new THREE.Color(0x071424),
     fog: new THREE.Color(SKY.night.horizon),
   };
   const sunDir = new THREE.Vector3();
@@ -6554,13 +6554,13 @@ export function createScene3D(opts) {
   // Live conversations between robots (dotted arcs flowing sender -> receiver with a glowing
   // packet), faint "reports to" lines (manager -> subagent), and a founder beacon for you.
   const LINK_COLORS = {
-    handoff: 0x3fa0ff,
-    question: 0xffb020,
-    answer: 0xd06af0,
-    blocker: 0xff3a2a,
-    done: 0x2fe07c,
-    note: 0x9fb0c0,
-    conflict: 0xff1a3c,
+    handoff: 0x35a4ff,
+    question: 0xffb024,
+    answer: 0xc864f0,
+    blocker: 0xff342a,
+    done: 0x28e082,
+    note: 0x98a8b8,
+    conflict: 0xff1c3a,
   };
   const MAX_ARCS = 24;
   const ARC_SEG = 28;

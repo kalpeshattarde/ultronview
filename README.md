@@ -145,7 +145,7 @@ ultronview list                                   # villages running on this mac
 
 `quickstart` does the following, and Ctrl+C stops it:
 - writes `agents-village.config.json` if the project has none;
-- installs the Claude Code hooks (`--guard --read-usage`);
+- installs hooks for Claude Code, Cursor, Antigravity and Codex (`--guard --read-usage`);
 - starts the village and the usage proxy on `127.0.0.1` and opens your browser;
 - prints the `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` settings for PowerShell and bash.
 
@@ -157,7 +157,7 @@ Pass `--port <number>` or `--port auto`, or set `ULTRONVIEW_PORT` (`AVW_PORT` st
 npm install -g ultronview
 ```
 
-Claude Code hooks store the absolute path of UltronView's hook script. Hooks installed through `npx` point into npx's download cache, which npm can clear, so UltronView warns you when that happens. For hooks that keep working, install it globally (or keep a clone) and run `ultronview hooks install` again.
+Hooks store the absolute path of UltronView's hook script. Hooks installed through `npx` point into npx's download cache, which npm can clear, so UltronView warns you when that happens. For hooks that keep working, install it globally (or keep a clone) and run `ultronview hooks install` again.
 
 ---
 
@@ -238,8 +238,8 @@ blender -b --factory-startup -P tools/blender/build_prime_unit.py -- --reset --w
 
 ## How UltronView sees your agents
 
-1. **Claude Code hooks:** `ultronview hooks install --project ../my-app` streams tool and subagent events in real time.
-2. **Any other agent, through `ultronview emit` or `POST /events`:** ChatGPT/Codex, Gemini CLI, Cursor, Aider or a local script can send live pings:
+1. **Project hooks:** `ultronview hooks install --project ../my-app` streams tool and session events in real time from Claude Code, Cursor, Antigravity and Codex.
+2. **Any other agent, through `ultronview emit` or `POST /events`:** Gemini CLI, Copilot, Aider or a local script can send live pings:
    ```bash
    ultronview emit --project ../my-app --provider chatgpt --event PreToolUse --tool Edit --path src/api/auth.ts
    ultronview emit --project ../my-app --provider local --event PreToolUse --tool Read --path docs/guide.md
@@ -257,7 +257,7 @@ blender -b --factory-startup -P tools/blender/build_prime_unit.py -- --reset --w
 
 Browsers cannot start local programs, so there are three ways to bring the village up:
 - **`ultronview ensure --project ../my-app`** starts it in the background unless it is already running.
-- **`ultronview hooks install --project ../my-app --autostart`** starts it when a Claude Code session begins.
+- **`ultronview hooks install --project ../my-app --autostart`** starts it when an agent session begins.
 - **`ultronview prompt --project ../my-app`** prints a copy-paste prompt for any agent.
   - `--separate`, or more than one `--project`, prints prompts for several projects.
   - `--npx` or `--global` sets how the agent runs UltronView.
@@ -289,14 +289,24 @@ The config file is optional; put it in the root of the watched project. Without 
 ## Hooks on and off
 
 ```bash
-ultronview hooks install --project ../my-app              # on
-ultronview hooks install --project ../my-app --autostart  # on, and start the village with each session
-ultronview hooks remove --project ../my-app               # off
+ultronview hooks install --project ../my-app                    # on, for all four tools
+ultronview hooks install --project ../my-app --provider cursor  # on, for one tool (claude, cursor, antigravity, codex)
+ultronview hooks install --project ../my-app --autostart        # on, and start the village with each session
+ultronview hooks remove --project ../my-app                     # off
 ```
 
-Restart Claude Code after installing or removing hooks.
-- `hooks install` edits only `<project>/.claude/settings.local.json`. Your other settings and hooks stay as they were.
-- The hooks never slow Claude Code down or block it when the village is not running.
+Hooks are opt-in: `ultronview` and `serve` never write them, and print this command when a project has none. Restart your agent after installing or removing hooks.
+
+| Tool | File `hooks install` edits | Note |
+| :--- | :--- | :--- |
+| Claude Code | `.claude/settings.local.json` | `.claude/settings.json` is never touched |
+| Cursor | `.cursor/hooks.json` | |
+| Antigravity | `.agents/hooks.json` | Loads once you trust the folder. Antigravity blocks tool calls when a PreToolUse hook cannot run, so run `hooks remove` before you uninstall or move UltronView |
+| Codex | `.codex/hooks.json` | On by default in Codex 0.145 and later; review and trust new hooks with `/hooks` |
+
+- Your other settings and hooks stay as they were.
+- The hooks never slow your agent down or block it when the village is not running.
+- These files hold the absolute path of UltronView on your computer. Keep them out of commits: add them to your project's `.gitignore`.
 
 ---
 
@@ -427,7 +437,7 @@ From your agents to your own computer (`127.0.0.1`), only minimal metadata trave
 git clone https://github.com/kalpeshattarde/ultronview.git
 cd ultronview
 npm install
-npm test                 # Vitest: 30 files, 443 tests
+npm test                 # Vitest: 30 files, 451 tests
 npm run format:check     # Prettier
 node bin/avw.mjs demo    # run the CLI from the clone
 ```
@@ -445,7 +455,7 @@ python3 -m unittest discover -s tools/blender/tests
 | Document | What it covers |
 | :--- | :--- |
 | [USER-GUIDE.md](USER-GUIDE.md) | Views, camera controls, the offline preview and troubleshooting |
-| [AGENT-SETUP.md](AGENT-SETUP.md) | Claude Code hooks, and `ultronview emit` for Antigravity, Codex, Gemini and others |
+| [AGENT-SETUP.md](AGENT-SETUP.md) | Hooks for Claude Code, Cursor, Antigravity and Codex, and `ultronview emit` for Gemini and others |
 | [PROMPT-GUIDE.md](PROMPT-GUIDE.md) and [PROMPTS.md](PROMPTS.md) | Copy-paste auto-start prompts and `ultronview prompt` |
 | [APP-FLOWS.md](APP-FLOWS.md) | Runtime architecture, HTTP/SSE endpoints, profiling and rendering |
 | [CONTEXT.md](CONTEXT.md) | Stack, config schema, endpoints and the security boundary |

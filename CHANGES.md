@@ -4,6 +4,14 @@ Chronological record of work across both **Claude Code (`[claude-code]`)** and *
 
 ---
 
+## Opt-in Hooks for Cursor, Antigravity and Codex, and a Steel Theme (`[claude-code]` and another session, 2026-12-06)
+- **Four tools:** `ultronview hooks install` now writes hooks for Claude Code (`.claude/settings.local.json`), Cursor (`.cursor/hooks.json`), Antigravity (`.agents/hooks.json`, a block named `ultronview`) and Codex (`.codex/hooks.json`); `--provider` picks some of them. `hooks remove` and `quickstart` cover all four. Formats were checked against each tool's documentation.
+- **Hook runtime (`src/hook.mjs`):** maps each tool's event and tool names onto the village's (`normalizeHookEvent`, `TOOL_ALIASES`), reads Antigravity's `toolCall` and Cursor's `conversation_id` / `workspace_roots`, takes an `apply_patch` file path from the patch header (`patch`, `input` or Codex's `command`) without sending the patch, and answers each tool in its own format (`providerReply`: JSON `allow`/`deny` for Cursor and Antigravity, exit `2` for Claude Code and Codex). Only sanitised metadata leaves the hook, as before.
+- **Opt-in only (owner's decision):** an earlier draft installed hooks whenever `serve` or `ensure` started. That was dropped before release. Antigravity blocks tool calls when a `PreToolUse` hook cannot run (for example when npm clears the npx cache it points into), and the new hook files hold this computer's path and are often committed. `serve` now writes nothing and prints the `hooks install` command when a project has none (`installedHookProviders`, read-only).
+- **Look:** a cooler "steel" palette for the village, the side panel and the favicon (`public/village.css`, `public/scene3d.mjs`, `public/pano-hud.mjs`, `public/favicon.svg`).
+- **Also:** `.cursor`, `.agents` and `.codex` are skipped by the repo scanner and ignored by git here; a `startRun` test compares real paths; docs updated (README hook table, AGENT-SETUP, USER-GUIDE, CONTINUATION, test counts).
+- **Tests:** 30 Vitest files, 451 tests (450 pass, 1 skipped on Windows); `npm run format:check` clean.
+
 ## Live Demo on GitHub Pages (`[claude-code]`, 2026-12-05)
 - **Workflow:** `.github/workflows/pages.yml` ("Live demo (GitHub Pages)") runs on each push to `main` and on demand. It installs from the lockfile (`npm ci --omit=dev`), runs `node bin/avw.mjs export --project examples --demo` from the repository itself (no npm registry), and deploys the folder with `actions/upload-pages-artifact@v5` and `actions/deploy-pages@v5`.
 - **Address:** `https://kalpeshattarde.github.io/ultronview/`, a read-only 3D snapshot of the scripted demo village.
