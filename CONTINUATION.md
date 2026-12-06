@@ -1,13 +1,13 @@
 # Session Handoff & Continuation (`CONTINUATION.md`)
 
 > Last synced across **Claude Code (`[claude-code]`)** and **Antigravity (`[antigravity]`)** sessions.
-> Last update: 2026-12-06 `[claude-code]`. The repository is **UltronView**: the `ultronview` npm package, MIT-licensed, for solo developers. The conversion (section 7) and opt-in hooks for Claude Code, Cursor, Antigravity and Codex are committed and pushed to `main`. `ultronview@0.1.0` is published on npm from `16ec891` (tag `v0.1.0`). GitHub Pages is not switched on yet.
+> Last update: 2026-12-06 `[claude-code]`. The repository is **UltronView**: the `ultronview` npm package, MIT-licensed, for solo developers. The conversion (section 7) and opt-in hooks for Claude Code, Cursor, Antigravity and Codex are committed and pushed to `main`. `ultronview@0.1.0` is published on npm from `16ec891` (tag `v0.1.0`). The public page is `https://www.akceleratehq.com/ultronview`; there is no GitHub Pages site.
 
 ---
 
 ## 1. Current Repository State
 - **GitHub repository:** `origin` is `https://github.com/kalpeshattarde/ultronview.git`.
-- **Live demo:** `.github/workflows/pages.yml` exports the demo village and deploys it to `https://kalpeshattarde.github.io/ultronview/` on each push to `main`. Its build and export steps pass; the deploy step fails until GitHub Pages is switched on (Settings → Pages → Source: GitHub Actions). Then push to `main` or run the workflow again.
+- **Project page:** `https://www.akceleratehq.com/ultronview` (the website repository `akceleratehq-website-main`, `src/data/ultronview.ts`) has the 25-second video and the `npx ultronview` commands; the README links it. The GitHub Pages workflow was removed on 2026-12-06 (Pages was never switched on), so this repository has no CI.
 - **Package:**
   - `ultronview@0.1.0`, `"license": "MIT"`, with the MIT `LICENSE` file and no `"private"`.
   - The `ultronview` and `avw` commands both run `bin/avw.mjs`.
@@ -17,7 +17,7 @@
   - `30` Vitest files, `451` tests: `450` pass, and `1` is skipped on Windows (the POSIX-only "finds a real executable file on PATH").
   - `npm run format:check` is clean.
   - Blender model: 41 Python tests (`python3 -m unittest discover -s tools/blender/tests`). They were not rerun on 2026-12-05: this machine has no Python, and only the text of `tools/blender/README.md` changed.
-- **`main`:** the newest commits are opt-in hooks for Cursor, Antigravity and Codex (2026-12-06), `ffded9e` (README links the live demo), `4fa08a2` (the Pages workflow), `71f2420`, `43fbd95` and `91e8e25` (the UltronView conversion, section 7).
+- **`main`:** the newest commits point the README at the project page and remove the Pages workflow (2026-12-06), record the npm release, add opt-in hooks for Cursor, Antigravity and Codex (2026-12-06), then `ffded9e` and `4fa08a2` (the former live demo on GitHub Pages), `71f2420`, `43fbd95` and `91e8e25` (the UltronView conversion, section 7).
 - **Tests on Windows:** run them with the long form of `TEMP`/`TMP` (`C:\Users\<you>\AppData\Local\Temp`). The 8.3 short form makes one `control-prompt` test compare two spellings of the same folder.
 
 ---
@@ -44,7 +44,7 @@ UltronView is free and open source (MIT) for solo developers: watch your own age
 | 3A. npm package (Track 1) | Done, uncommitted | The `ultronview` package (MIT), the `npx ultronview` commands, the `~/.ultronview` settings folder, `ultronview export`, checklist task counts |
 | 3B. Page and docs (Track 2) | Done, uncommitted | Relative URLs, the read-only showcase mode, UltronView wording in the page and the offline preview, the docs |
 
-**Release state.** `ultronview@0.1.0` is on npm and tagged `v0.1.0`. Still to do: switch on GitHub Pages (Settings → Pages → Source: GitHub Actions), then push to `main` or re-run "Live demo (GitHub Pages)".
+**Release state.** `ultronview@0.1.0` is on npm and tagged `v0.1.0`, and the project page `https://www.akceleratehq.com/ultronview` is live. npm shows the README of the published version, so its new project-page link reaches npm with the next release.
 
 **Next release.** The owner logs in and approves; an agent never handles a token. Bump `version` in `package.json`, commit and push, then in PowerShell from `d:\Kalpesh\ultronview`:
 

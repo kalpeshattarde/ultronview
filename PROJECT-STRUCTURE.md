@@ -4,9 +4,6 @@ Complete directory and file map of **ultronview** (UltronView).
 
 ```text
 ultronview/
-├── .github/
-│   └── workflows/
-│       └── pages.yml            # Live demo: exports the `examples` demo village (`--demo`) and deploys it to GitHub Pages on each push to main
 ├── .gitattributes
 ├── .gitignore
 ├── .prettierignore

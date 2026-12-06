@@ -4,10 +4,13 @@ Chronological record of work across both **Claude Code (`[claude-code]`)** and *
 
 ---
 
+## Project Page on akceleratehq.com; GitHub Pages Workflow Removed (`[claude-code]`, 2026-12-06)
+- **Project page:** `https://www.akceleratehq.com/ultronview` (the 25-second video, the `npx ultronview` commands and a FAQ) is the public page. The README links it instead of `kalpeshattarde.github.io/ultronview`, which never went live.
+- **Removed:** `.github/workflows/pages.yml`. GitHub Pages was never switched on for this repository, so the workflow's deploy step failed on every push. `ultronview export` and the README's GitHub Pages recipe for your own showcase are unchanged.
+
 ## Published to npm: `ultronview@0.1.0` (`[claude-code]`, 2026-12-06)
 - **npm:** `ultronview@0.1.0` (`latest`) is published from `16ec891`; the tarball's `src/`, `bin/` and `public/` match that commit byte for byte. Tag `v0.1.0` marks it.
 - **Fresh-folder check:** in an empty temp folder, `npx --yes ultronview@latest --version` prints `0.1.0`, and `npx --yes ultronview@latest demo --no-open` serves the Acme Web App demo (`GET /state` 200) and writes no hook files.
-- **Live demo:** the Pages workflow builds and exports on each push; it deploys once GitHub Pages is switched on for the repository.
 
 ## Opt-in Hooks for Cursor, Antigravity and Codex, and a Steel Theme (`[claude-code]` and another session, 2026-12-06)
 - **Four tools:** `ultronview hooks install` now writes hooks for Claude Code (`.claude/settings.local.json`), Cursor (`.cursor/hooks.json`), Antigravity (`.agents/hooks.json`, a block named `ultronview`) and Codex (`.codex/hooks.json`); `--provider` picks some of them. `hooks remove` and `quickstart` cover all four. Formats were checked against each tool's documentation.
@@ -22,6 +25,7 @@ Chronological record of work across both **Claude Code (`[claude-code]`)** and *
 - **Address:** `https://kalpeshattarde.github.io/ultronview/`, a read-only 3D snapshot of the scripted demo village.
 - **Checked locally:** the same export, served under `/ultronview/`, loads 45 files with no 404s in headless Edge; it renders the WebGL2 village with the "Demo snapshot" pill and the read-only note, shows no Command Composer, and never asks for `./state`, `./stream` or `./control/*`.
 - **Repository:** `origin` now points at `https://github.com/kalpeshattarde/ultronview.git`.
+- **Later:** removed on 2026-12-06 in favour of the project page on akceleratehq.com (see above).
 
 ---
 
