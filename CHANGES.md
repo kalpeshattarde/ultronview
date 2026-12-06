@@ -6,6 +6,7 @@ Chronological record of work across both **Claude Code (`[claude-code]`)** and *
 
 ## Project Page on akceleratehq.com; GitHub Pages Workflow Removed (`[claude-code]`, 2026-12-06)
 - **Project page:** `https://www.akceleratehq.com/ultronview` (the 25-second video, the `npx ultronview` commands and a FAQ) is the public page. The README links it instead of `kalpeshattarde.github.io/ultronview`, which never went live.
+- **Live demo:** `https://www.akceleratehq.com/ultronview/demo`, hosted by the website (`akceleratehq-website-main`, commit `a850f00`): a static export of `ultronview@0.1.0` (tag `v0.1.0`, `export --project examples --demo`), read-only and `noindex`, also embedded on the project page. The README links it. Use the address without a trailing slash.
 - **Removed:** `.github/workflows/pages.yml`. GitHub Pages was never switched on for this repository, so the workflow's deploy step failed on every push. `ultronview export` and the README's GitHub Pages recipe for your own showcase are unchanged.
 
 ## Published to npm: `ultronview@0.1.0` (`[claude-code]`, 2026-12-06)

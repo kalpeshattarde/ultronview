@@ -7,7 +7,7 @@
 
 ## 1. Current Repository State
 - **GitHub repository:** `origin` is `https://github.com/kalpeshattarde/ultronview.git`.
-- **Project page:** `https://www.akceleratehq.com/ultronview` (the website repository `akceleratehq-website-main`, `src/data/ultronview.ts`) has the 25-second video and the `npx ultronview` commands; the README links it. The GitHub Pages workflow was removed on 2026-12-06 (Pages was never switched on), so this repository has no CI.
+- **Project page:** `https://www.akceleratehq.com/ultronview` (the website repository `akceleratehq-website-main`, `src/data/ultronview.ts`) has the 25-second video and the `npx ultronview` commands; the README links it. **Live demo:** `https://www.akceleratehq.com/ultronview/demo`, a static export of `ultronview@0.1.0` built and hosted by the website repository (commit `a850f00`), also embedded on the project page. Re-export it there after a release that changes the page. The GitHub Pages workflow was removed on 2026-12-06 (Pages was never switched on), so this repository has no CI.
 - **Package:**
   - `ultronview@0.1.0`, `"license": "MIT"`, with the MIT `LICENSE` file and no `"private"`.
   - The `ultronview` and `avw` commands both run `bin/avw.mjs`.
@@ -44,7 +44,7 @@ UltronView is free and open source (MIT) for solo developers: watch your own age
 | 3A. npm package (Track 1) | Done, uncommitted | The `ultronview` package (MIT), the `npx ultronview` commands, the `~/.ultronview` settings folder, `ultronview export`, checklist task counts |
 | 3B. Page and docs (Track 2) | Done, uncommitted | Relative URLs, the read-only showcase mode, UltronView wording in the page and the offline preview, the docs |
 
-**Release state.** `ultronview@0.1.0` is on npm and tagged `v0.1.0`, and the project page `https://www.akceleratehq.com/ultronview` is live. npm shows the README of the published version, so its new project-page link reaches npm with the next release.
+**Release state.** `ultronview@0.1.0` is on npm and tagged `v0.1.0`, and the project page `https://www.akceleratehq.com/ultronview` and the live demo `https://www.akceleratehq.com/ultronview/demo` are up. npm shows the README of the published version, so its new project-page link reaches npm with the next release.
 
 **Next release.** The owner logs in and approves; an agent never handles a token. Bump `version` in `package.json`, commit and push, then in PowerShell from `d:\Kalpesh\ultronview`:
 
