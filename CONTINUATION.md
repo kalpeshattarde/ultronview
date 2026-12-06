@@ -1,7 +1,7 @@
 # Session Handoff & Continuation (`CONTINUATION.md`)
 
 > Last synced across **Claude Code (`[claude-code]`)** and **Antigravity (`[antigravity]`)** sessions.
-> Last update: 2026-12-06 `[claude-code]`. The repository is **UltronView**: the `ultronview` npm package, MIT-licensed, for solo developers. The conversion (section 7) and opt-in hooks for Claude Code, Cursor, Antigravity and Codex are committed and pushed to `main`. GitHub Pages is not switched on yet, and the package is not published.
+> Last update: 2026-12-06 `[claude-code]`. The repository is **UltronView**: the `ultronview` npm package, MIT-licensed, for solo developers. The conversion (section 7) and opt-in hooks for Claude Code, Cursor, Antigravity and Codex are committed and pushed to `main`. `ultronview@0.1.0` is published on npm from `16ec891` (tag `v0.1.0`). GitHub Pages is not switched on yet.
 
 ---
 
@@ -11,7 +11,8 @@
 - **Package:**
   - `ultronview@0.1.0`, `"license": "MIT"`, with the MIT `LICENSE` file and no `"private"`.
   - The `ultronview` and `avw` commands both run `bin/avw.mjs`.
-  - Not published to npm yet. The name was still free on 2026-12-06 (`npm view ultronview` gave `E404`).
+  - Published to npm on 2026-12-06: `ultronview@0.1.0` (`latest`), built from `16ec891`, 52 files. Tag `v0.1.0` marks that commit.
+  - Checked in an empty temp folder: `npx --yes ultronview@latest --version` prints `0.1.0`; `npx --yes ultronview@latest demo --no-open` serves the demo village (`GET /state` 200) and writes no hook files.
 - **Tests:**
   - `30` Vitest files, `451` tests: `450` pass, and `1` is skipped on Windows (the POSIX-only "finds a real executable file on PATH").
   - `npm run format:check` is clean.
@@ -43,17 +44,15 @@ UltronView is free and open source (MIT) for solo developers: watch your own age
 | 3A. npm package (Track 1) | Done, uncommitted | The `ultronview` package (MIT), the `npx ultronview` commands, the `~/.ultronview` settings folder, `ultronview export`, checklist task counts |
 | 3B. Page and docs (Track 2) | Done, uncommitted | Relative URLs, the read-only showcase mode, UltronView wording in the page and the offline preview, the docs |
 
-**Release steps still to do.** The code is committed and pushed. The owner logs in and approves; an agent never handles a token:
-1. Switch on GitHub Pages (Settings → Pages → Source: GitHub Actions), then push to `main` or re-run "Live demo (GitHub Pages)".
-2. In PowerShell from `d:\Kalpesh\ultronview`:
+**Release state.** `ultronview@0.1.0` is on npm and tagged `v0.1.0`. Still to do: switch on GitHub Pages (Settings → Pages → Source: GitHub Actions), then push to `main` or re-run "Live demo (GitHub Pages)".
+
+**Next release.** The owner logs in and approves; an agent never handles a token. Bump `version` in `package.json`, commit and push, then in PowerShell from `d:\Kalpesh\ultronview`:
 
 ```powershell
-npm view ultronview
 npm login; if ($LASTEXITCODE -eq 0) { npm publish --access public }
 ```
 
-- If `npm view ultronview` answers `E404`, the name is still free.
-- After publishing, run `npx ultronview@latest demo` in an empty folder, then tag the release (`git tag v0.1.0`, and push the tag).
+- Then run `npx --yes ultronview@latest --version` in an empty folder, and tag the published commit (`git tag v<version> <commit>`, then push the tag).
 
 ---
 

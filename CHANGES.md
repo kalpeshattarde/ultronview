@@ -4,6 +4,11 @@ Chronological record of work across both **Claude Code (`[claude-code]`)** and *
 
 ---
 
+## Published to npm: `ultronview@0.1.0` (`[claude-code]`, 2026-12-06)
+- **npm:** `ultronview@0.1.0` (`latest`) is published from `16ec891`; the tarball's `src/`, `bin/` and `public/` match that commit byte for byte. Tag `v0.1.0` marks it.
+- **Fresh-folder check:** in an empty temp folder, `npx --yes ultronview@latest --version` prints `0.1.0`, and `npx --yes ultronview@latest demo --no-open` serves the Acme Web App demo (`GET /state` 200) and writes no hook files.
+- **Live demo:** the Pages workflow builds and exports on each push; it deploys once GitHub Pages is switched on for the repository.
+
 ## Opt-in Hooks for Cursor, Antigravity and Codex, and a Steel Theme (`[claude-code]` and another session, 2026-12-06)
 - **Four tools:** `ultronview hooks install` now writes hooks for Claude Code (`.claude/settings.local.json`), Cursor (`.cursor/hooks.json`), Antigravity (`.agents/hooks.json`, a block named `ultronview`) and Codex (`.codex/hooks.json`); `--provider` picks some of them. `hooks remove` and `quickstart` cover all four. Formats were checked against each tool's documentation.
 - **Hook runtime (`src/hook.mjs`):** maps each tool's event and tool names onto the village's (`normalizeHookEvent`, `TOOL_ALIASES`), reads Antigravity's `toolCall` and Cursor's `conversation_id` / `workspace_roots`, takes an `apply_patch` file path from the patch header (`patch`, `input` or Codex's `command`) without sending the patch, and answers each tool in its own format (`providerReply`: JSON `allow`/`deny` for Cursor and Antigravity, exit `2` for Claude Code and Codex). Only sanitised metadata leaves the hook, as before.
