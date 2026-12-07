@@ -169,6 +169,37 @@ describe("static files and contract", () => {
     expect(glb.headers["x-content-type-options"]).toBe("nosniff");
     expect(glb.text.startsWith("glTF")).toBe(true);
     expect((await req("GET", "/models/missing.glb")).status).toBe(404);
+    const bundle = await req("GET", "/vendor/three/three-bundle.mjs");
+    expect(bundle.status).toBe(200);
+    expect(bundle.headers["content-type"]).toContain("javascript");
+    expect(bundle.text).toContain("GLTFLoader");
+    expect(bundle.text).not.toMatch(/\bfrom\s*["']three["']/);
+
+    const gzRes = await new Promise<{ status: number; headers: any; size: number }>((resolve) => {
+      http.get(
+        {
+          host: "127.0.0.1",
+          port,
+          path: "/vendor/three/three-bundle.mjs",
+          headers: { host: `127.0.0.1:${port}`, "accept-encoding": "gzip" },
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (c) => chunks.push(c));
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode ?? 0,
+              headers: res.headers,
+              size: Buffer.concat(chunks).length,
+            }),
+          );
+        },
+      );
+    });
+    expect(gzRes.status).toBe(200);
+    expect(gzRes.headers["content-encoding"]).toBe("gzip");
+    expect(gzRes.size).toBeLessThan(bundle.text.length / 2);
+
     const loader = await req("GET", "/vendor/three/examples/jsm/loaders/GLTFLoader.js");
     expect(loader.status).toBe(200);
     expect(loader.text).toContain("../../../build/three.module.js");

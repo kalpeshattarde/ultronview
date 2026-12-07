@@ -822,6 +822,7 @@ body[data-fullscreen="true"] .hud-tr {
 
 .hud-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -893,7 +894,9 @@ body[data-fullscreen="true"] .hud-tr {
   display: grid;
   gap: 8px;
   width: max-content;
-  max-width: min(340px, calc(100vw - 32px));
+  max-width: min(350px, calc(100vw - 32px));
+  max-height: min(520px, calc(100vh - 130px));
+  overflow-y: auto;
   padding: 12px;
   border-radius: 12px;
 }
@@ -910,6 +913,20 @@ body[data-fullscreen="true"] .hud-tr {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.pop-row .btn[aria-pressed="true"] {
+  background: var(--tone-run-soft);
+  border-color: var(--tone-run);
+  color: var(--v-ink);
+  font-weight: 700;
+}
+
+.pop-note {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.76rem;
+  line-height: 1.35;
 }
 
 .popover .map-help {
@@ -951,6 +968,16 @@ body[data-fullscreen="true"] .hud-tr {
   transition: opacity 0.6s ease;
 }
 
+@media (max-width: 1519px) {
+  .hud-hint {
+    left: auto;
+    right: 16px;
+    max-width: min(440px, calc(100% - 470px));
+    transform: none;
+  }
+}
+
+.stage:has(.popover:not([hidden]), #inspector:not([hidden])) .hud-hint,
 .hud-hint.is-faded {
   opacity: 0;
 }
@@ -1145,6 +1172,10 @@ body[data-fullscreen="true"] .hud-tr {
     top: auto;
     bottom: 12px;
     transform: none;
+  }
+
+  .hud-hint {
+    display: none;
   }
 }
 

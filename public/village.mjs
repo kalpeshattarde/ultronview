@@ -42,13 +42,19 @@ import {
   buildingLevel,
   combinedAlerts,
   combinedMetrics,
+  defaultQuality,
   formatAgo,
   gateView,
   heatLevel,
   labelForConnection,
   mergeSessions,
+  nextQualityMode,
+  normalizeQualityMode,
   providerRoleLabel,
+  QUALITY_SETTINGS,
+  qualityView,
   resolveBotKey,
+  resolveSceneSettings,
   showcaseNote,
   statusView,
   taskSummary,
@@ -69,6 +75,7 @@ const AMBIENT_FPS_MS = 60;
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const forcedSample = params.get("sample") === "1";
+const liteMode = params.get("lite") === "1";
 const VIEWS = ["village", "agents", "fleet"];
 const initialView = VIEWS.includes(params.get("view"))
   ? params.get("view")
@@ -88,9 +95,54 @@ function readStored(key, allowed, fallback) {
   }
   return fallback;
 }
+function readStoredJson(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+function writeStored(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+  } catch {
+    /* ignore storage block */
+  }
+}
 const initialFullscreen = params.get("fullscreen") === "1";
 const reducedQuery = matchMedia("(prefers-reduced-motion: reduce)");
-const reduced = () => reducedQuery.matches;
+const explicitQuality = normalizeQualityMode(params.get("quality"));
+const storedQuality = readStored(
+  "avw-quality",
+  ["auto", "low", "medium", "balanced", "high"],
+  null,
+);
+let qualityOverrides = readStoredJson("avw-3d-prefs") ?? {};
+if (params.has("bot")) {
+  qualityOverrides = {
+    ...qualityOverrides,
+    botStyle: params.get("bot") === "classic" ? "classic" : "prime",
+  };
+}
+const reduced = () =>
+  typeof qualityOverrides.reduceMotion === "boolean"
+    ? qualityOverrides.reduceMotion
+    : reducedQuery.matches;
+const detectHardwareTier = () =>
+  defaultQuality({
+    lite: liteMode,
+    reducedMotion: reduced(),
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    deviceMemory: navigator.deviceMemory,
+  });
+const initialQualityMode = liteMode
+  ? "low"
+  : (explicitQuality ?? normalizeQualityMode(storedQuality) ?? "auto");
+const initialQuality = initialQualityMode === "auto" ? detectHardwareTier() : initialQualityMode;
 
 function readInitialTheme() {
   const param = params.get("theme");
@@ -113,8 +165,22 @@ const els = {
   render2d: $("render-2d"),
   cam3dGroup: $("cam3d-group"),
   view2dGroup: $("view2d-group"),
-  btnQuality: $("btn-quality"),
+  btnQualityQuick: $("btn-quality-quick"),
+  qualityQuickValue: $("quality-quick-value"),
+  liteNote: $("lite-note"),
+  qualityTitle: $("quality-title"),
+  qualityGroup: $("quality-group"),
+  qualityNote: $("quality-note"),
+  botsTitle: $("bots-title"),
+  botsFpsRow: $("bots-fps-row"),
+  botStyleGroup: $("bot-style-group"),
+  fpsGroup: $("fps-group"),
+  sceneTitle: $("scene-title"),
+  btnShadows: $("btn-shadows"),
+  btnBloom: $("btn-bloom"),
+  btnParticles: $("btn-particles"),
   btnLinks: $("btn-links"),
+  btnReduceMotion: $("btn-reduce-motion"),
   stage3d: $("village3d"),
   mapHelp: $("map-help"),
   agentsStage: $("agents-stage"),
@@ -223,11 +289,12 @@ const model = {
       ? "2d"
       : params.get("render") === "3d"
         ? "3d"
-        : readStored("avw-renderer", ["3d", "2d"], "3d"),
+        : liteMode
+          ? "2d"
+          : readStored("avw-renderer", ["3d", "2d"], "3d"),
   cam3d: CAM_MODES.includes(params.get("cam")) ? params.get("cam") : "orbit",
-  quality: ["high", "low"].includes(params.get("quality"))
-    ? params.get("quality")
-    : readStored("avw-quality", ["high", "low"], "high"),
+  qualityMode: initialQualityMode,
+  quality: initialQuality,
   showLinks: params.get("links") !== "0",
   agentsZoom: "fit",
   zoom3d: 100,
@@ -506,10 +573,43 @@ function syncCameraUi() {
   els.render2d.setAttribute("aria-pressed", String(!three));
   els.cam3dGroup.hidden = !three;
   els.view2dGroup.hidden = three;
-  els.btnQuality.hidden = !three;
+  const s = effectiveSettings();
+  const qInfo = qualityView(model.qualityMode, model.quality, s.custom);
+  els.btnQualityQuick.hidden = !three;
+  els.qualityQuickValue.textContent = qInfo.shortLabel;
+  els.btnQualityQuick.setAttribute(
+    "aria-label",
+    `3D Quality: ${qInfo.shortLabel}. Click to cycle.`,
+  );
+  els.liteNote.hidden = three;
+  els.qualityTitle.hidden = !three;
+  els.qualityGroup.hidden = !three;
+  els.qualityNote.hidden = !three;
+  els.qualityNote.textContent = qInfo.note;
+  for (const btn of els.qualityGroup.querySelectorAll("[data-quality]")) {
+    btn.setAttribute(
+      "aria-pressed",
+      String(!s.custom && btn.dataset.quality === model.qualityMode),
+    );
+  }
+  els.botsTitle.hidden = !three;
+  els.botsFpsRow.hidden = !three;
+  for (const btn of els.botStyleGroup.querySelectorAll("[data-bot-style]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.botStyle === s.botStyle));
+  }
+  for (const btn of els.fpsGroup.querySelectorAll("[data-fps]")) {
+    btn.setAttribute("aria-pressed", String(Number(btn.dataset.fps) === s.fpsLimit));
+  }
+  els.sceneTitle.textContent = three ? "Effects & Motion" : "Motion";
+  els.btnShadows.hidden = !three;
+  els.btnBloom.hidden = !three;
+  els.btnParticles.hidden = !three;
   els.btnLinks.hidden = !three;
-  els.btnQuality.textContent = `Quality: ${model.quality === "high" ? "High" : "Low"}`;
+  els.btnShadows.setAttribute("aria-pressed", String(s.shadows));
+  els.btnBloom.setAttribute("aria-pressed", String(s.bloom));
+  els.btnParticles.setAttribute("aria-pressed", String(s.particles));
   els.btnLinks.setAttribute("aria-pressed", String(model.showLinks));
+  els.btnReduceMotion.setAttribute("aria-pressed", String(reduced()));
   for (const btn of els.cam3dGroup.querySelectorAll("[data-cam]")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.cam === model.cam3d));
   }
@@ -813,8 +913,16 @@ async function ensureScene3d() {
     try {
       const mod = await import("./scene3d.mjs");
       if (!mod.webglAvailable()) throw new Error("WebGL2 is not available in this browser");
+      const s = effectiveSettings();
       scene3d = mod.createScene3D({
         container: els.stage3d,
+        quality: s.tier,
+        prefs: s,
+        autoQuality: model.qualityMode === "auto" && !s.custom && !liteMode,
+        onAutoQuality: (q) => {
+          model.quality = q;
+          syncCameraUi();
+        },
         getFrame: (now) => {
           lastFrameVillages = buildFrameVillages(now);
           return lastFrameVillages;
@@ -827,10 +935,11 @@ async function ensureScene3d() {
         onAfterFrame: after3dFrame,
       });
       scene3d.setTheme(model.theme);
-      scene3d.setQuality(model.quality);
+      model.quality = scene3d.getQuality();
       scene3d.setReduced(reduced());
       scene3d.setCameraMode(model.cam3d, { instant: true });
       scene3d.setActive(model.view === "village" && model.renderer === "3d");
+      syncCameraUi();
       return scene3d;
     } catch (err) {
       console.warn("UltronView 3D unavailable, using classic 2D:", err);
@@ -873,14 +982,53 @@ function setRenderer(next) {
   if (model.renderer === "3d") ensureScene3d();
 }
 
-function setQuality(next) {
-  model.quality = next === "low" ? "low" : "high";
-  try {
-    localStorage.setItem("avw-quality", model.quality);
-  } catch {
-    /* ignore */
+function effectiveSettings() {
+  return resolveSceneSettings({
+    mode: model.qualityMode,
+    tier: model.quality,
+    overrides: qualityOverrides,
+    reducedMotion: reduced(),
+  });
+}
+
+function setQualityMode(next) {
+  const mode = normalizeQualityMode(next) ?? "auto";
+  model.qualityMode = mode;
+  qualityOverrides = {};
+  writeStored("avw-quality", mode);
+  writeStored("avw-3d-prefs", null);
+  const tier = mode === "auto" ? detectHardwareTier() : mode;
+  model.quality = tier;
+  scene3d?.setQuality(tier, { auto: mode === "auto" });
+  if (scene3d) {
+    model.quality = scene3d.getQuality();
+    scene3d.setReduced(reduced());
   }
-  scene3d?.setQuality(model.quality);
+  requestDraw();
+  syncCameraUi();
+}
+
+function updateScenePref(key, value) {
+  const current = effectiveSettings();
+  const base = QUALITY_SETTINGS[current.tier];
+  const next = { ...qualityOverrides, [key]: value };
+  if (key !== "reduceMotion" && next[key] === base[key]) delete next[key];
+  else if (key === "reduceMotion" && value === reducedQuery.matches) delete next.reduceMotion;
+  qualityOverrides = next;
+  writeStored("avw-3d-prefs", Object.keys(qualityOverrides).length ? qualityOverrides : null);
+  const updated = effectiveSettings();
+  if (scene3d) {
+    scene3d.setPreferences({
+      botStyle: updated.botStyle,
+      shadows: updated.shadows,
+      bloom: updated.bloom,
+      particles: updated.particles,
+      fpsLimit: updated.fpsLimit,
+      autoQuality: model.qualityMode === "auto" && !updated.custom && !liteMode,
+    });
+    scene3d.setReduced(reduced());
+  }
+  requestDraw();
   syncCameraUi();
 }
 
@@ -1238,6 +1386,7 @@ function applyState(next) {
   );
   renderVillageBar();
   renderAll();
+  scene3d?.markDirty();
   resize();
   requestDraw();
 }
@@ -1542,8 +1691,8 @@ function requestDraw() {
 }
 
 function needsAmbientLoop() {
-  if (reduced()) return false;
-  if (model.view === "agents") return !reduced();
+  if (reduced() || document.hidden) return false;
+  if (model.view === "agents") return (els.agentsGraph._packets?.length ?? 0) > 0;
   if (model.view === "village") {
     if (model.renderer === "3d") return false;
     if (model.camera.follow) return true;
@@ -1564,6 +1713,7 @@ function anyVillageMotionBusy(now) {
 
 function onFrame(now) {
   drawHandle = 0;
+  if (document.hidden) return;
   if (model.view === "fleet") drawFleet(now);
   else if (model.view === "agents") animateAgentsView(now);
   else draw(now);
@@ -1752,6 +1902,7 @@ function renderAgentsView() {
     zoom: model.agentsZoom,
   });
   syncAgentsZoom();
+  if ((els.agentsGraph._packets?.length ?? 0) > 0) requestDraw();
 }
 
 /** Agents chart zoom: "fit" (whole company in view) or a fixed scale from the +/- buttons. */
@@ -2303,9 +2454,28 @@ async function main() {
   for (const btn of els.cam3dGroup.querySelectorAll("[data-cam]")) {
     btn.addEventListener("click", () => setCam3d(btn.dataset.cam));
   }
-  els.btnQuality.addEventListener("click", () =>
-    setQuality(model.quality === "high" ? "low" : "high"),
+  for (const btn of els.qualityGroup.querySelectorAll("[data-quality]")) {
+    btn.addEventListener("click", () => setQualityMode(btn.dataset.quality));
+  }
+  els.btnQualityQuick.addEventListener("click", () =>
+    setQualityMode(nextQualityMode(effectiveSettings().custom ? "auto" : model.qualityMode)),
   );
+  for (const btn of els.botStyleGroup.querySelectorAll("[data-bot-style]")) {
+    btn.addEventListener("click", () => updateScenePref("botStyle", btn.dataset.botStyle));
+  }
+  for (const btn of els.fpsGroup.querySelectorAll("[data-fps]")) {
+    btn.addEventListener("click", () => updateScenePref("fpsLimit", Number(btn.dataset.fps)));
+  }
+  els.btnShadows.addEventListener("click", () =>
+    updateScenePref("shadows", !effectiveSettings().shadows),
+  );
+  els.btnBloom.addEventListener("click", () =>
+    updateScenePref("bloom", !effectiveSettings().bloom),
+  );
+  els.btnParticles.addEventListener("click", () =>
+    updateScenePref("particles", !effectiveSettings().particles),
+  );
+  els.btnReduceMotion.addEventListener("click", () => updateScenePref("reduceMotion", !reduced()));
   els.btnLinks.addEventListener("click", () => {
     model.showLinks = !model.showLinks;
     syncCameraUi();
@@ -2463,6 +2633,12 @@ async function main() {
   );
 
   reducedQuery.addEventListener("change", () => scene3d?.setReduced(reduced()));
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      scene3d?.markDirty();
+      requestDraw();
+    }
+  });
   syncCameraUi();
   setupCanvases();
   setView(initialView);

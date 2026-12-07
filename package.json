@@ -49,15 +49,15 @@
   "scripts": {
     "start": "node bin/avw.mjs serve",
     "demo": "node bin/avw.mjs serve --demo",
+    "build:vendor": "node scripts/build-three.mjs",
     "test": "vitest run",
-    "format": "prettier --write \"bin/**/*.mjs\" \"src/**/*.mjs\" \"public/**/*.{js,mjs,css,html}\" \"test/**/*.ts\" \"examples/**/*.json\" \"package.json\" \"vitest.config.mts\"",
-    "format:check": "prettier --check \"bin/**/*.mjs\" \"src/**/*.mjs\" \"public/**/*.{js,mjs,css,html}\" \"test/**/*.ts\" \"examples/**/*.json\" \"package.json\" \"vitest.config.mts\""
+    "format": "prettier --write \"bin/**/*.mjs\" \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"public/**/*.{js,mjs,css,html}\" \"test/**/*.ts\" \"examples/**/*.json\" \"package.json\" \"vitest.config.mts\"",
+    "format:check": "prettier --check \"bin/**/*.mjs\" \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"public/**/*.{js,mjs,css,html}\" \"test/**/*.ts\" \"examples/**/*.json\" \"package.json\" \"vitest.config.mts\""
   },
   "devDependencies": {
     "prettier": "^3.10.1",
+    "rolldown": "^1.3.4",
+    "three": "^0.187.0",
     "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "three": "^0.187.0"
   }
 }

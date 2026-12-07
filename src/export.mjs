@@ -315,8 +315,19 @@ export async function exportStaticSite({
   if (typeof out !== "string" || !out.trim()) throw new Error("--out needs a folder.");
   const roots = dirs.map((d) => path.resolve(cwd, d));
   const neighbors = (config?.neighbors ?? []).map((n) => n?.root).filter(Boolean);
+  const pageFiles = await listPageFiles(PUBLIC_DIR);
+  const entries = await pageVendorImports(PUBLIC_DIR, pageFiles);
+  if (entries.length === 0) {
+    throw new Error("The village page imports no three.js modules. Reinstall ultronview.");
+  }
+  const bundledVendor = new Set(
+    pageFiles
+      .filter((f) => f.startsWith("vendor/three/"))
+      .map((f) => f.slice("vendor/three/".length)),
+  );
+  const externalEntries = entries.filter((sub) => !bundledVendor.has(sub));
   const threeRoot = resolveThreeRoot();
-  if (!threeRoot) {
+  if (externalEntries.length > 0 && !threeRoot) {
     throw new Error("three.js is not installed next to UltronView. Reinstall ultronview.");
   }
   const target = await checkOutDir(path.resolve(cwd, out), {
@@ -338,12 +349,8 @@ export async function exportStaticSite({
     paths: [...roots, ...neighbors, ...real, home],
   });
 
-  const pageFiles = await listPageFiles(PUBLIC_DIR);
-  const entries = await pageVendorImports(PUBLIC_DIR, pageFiles);
-  if (entries.length === 0) {
-    throw new Error("The village page imports no three.js modules. Reinstall ultronview.");
-  }
-  const modules = await collectThreeModules(threeRoot, entries);
+  const modules =
+    externalEntries.length > 0 ? await collectThreeModules(threeRoot, externalEntries) : new Map();
 
   const files = [];
   let bytes = 0;
@@ -368,10 +375,17 @@ export async function exportStaticSite({
     bytes += (await stat(from)).size;
   }
   for (const [sub, text] of modules) await put(`vendor/three/${sub}`, text);
+  const bundledLicense = path.join(PUBLIC_DIR, "vendor", "three", "LICENSE");
   try {
-    await put("vendor/three/LICENSE", await readFile(path.join(threeRoot, "LICENSE")));
+    await put("vendor/three/LICENSE", await readFile(bundledLicense));
   } catch {
-    /* three.js's license travels in its build's header too */
+    if (threeRoot) {
+      try {
+        await put("vendor/three/LICENSE", await readFile(path.join(threeRoot, "LICENSE")));
+      } catch {
+        /* three.js's license travels in its build's header too */
+      }
+    }
   }
   await put("contract.mjs", contract);
   await put("state.json", `${JSON.stringify(state)}\n`);

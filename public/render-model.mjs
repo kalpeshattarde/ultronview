@@ -574,3 +574,189 @@ export function sortLog(log, limit = 50) {
     .slice(0, Math.max(0, limit))
     .map((item) => item.entry);
 }
+
+export const QUALITY_MODES = Object.freeze(["low", "medium", "high"]);
+export const QUALITY_PRESETS = Object.freeze(["auto", ...QUALITY_MODES]);
+
+export const QUALITY_SETTINGS = Object.freeze({
+  low: Object.freeze({
+    botStyle: "classic",
+    shadows: false,
+    bloom: false,
+    particles: false,
+    fpsLimit: 30,
+    dprMax: 1,
+    groundMaxPx: 512,
+  }),
+  medium: Object.freeze({
+    botStyle: "prime",
+    shadows: true,
+    bloom: false,
+    particles: false,
+    fpsLimit: 30,
+    dprMax: 1.5,
+    groundMaxPx: 1024,
+  }),
+  high: Object.freeze({
+    botStyle: "prime",
+    shadows: true,
+    bloom: true,
+    particles: true,
+    fpsLimit: 60,
+    dprMax: 2,
+    groundMaxPx: 2048,
+  }),
+});
+
+const QUALITY_DETAILS = Object.freeze({
+  low: Object.freeze({
+    id: "low",
+    label: "Low",
+    shortLabel: "Low",
+    note: "Low: Classic bots, 1x sharpness, 30 FPS cap. Best for integrated graphics.",
+  }),
+  medium: Object.freeze({
+    id: "medium",
+    label: "Balanced",
+    shortLabel: "Balanced",
+    note: "Balanced: Prime bots, soft shadows, no bloom, 30 FPS cap.",
+  }),
+  high: Object.freeze({
+    id: "high",
+    label: "High",
+    shortLabel: "High",
+    note: "High: Prime bots, bloom, crisp 2048px shadows, 60 FPS.",
+  }),
+});
+
+/**
+ * Normalize a user or query quality string to "low" | "medium" | "high" (accepting "balanced" as "medium").
+ */
+export function normalizeQuality(value) {
+  if (typeof value !== "string") return null;
+  const clean = value.trim().toLowerCase();
+  if (clean === "balanced") return "medium";
+  return QUALITY_MODES.includes(clean) ? clean : null;
+}
+
+/**
+ * Normalize a quality preset selection including "auto".
+ */
+export function normalizeQualityMode(value) {
+  if (typeof value !== "string") return null;
+  const clean = value.trim().toLowerCase();
+  if (clean === "auto") return "auto";
+  return normalizeQuality(clean);
+}
+
+/**
+ * Cycle quality tier forward: low -> medium -> high -> low.
+ */
+export function nextQuality(current) {
+  const norm = normalizeQuality(current) ?? "high";
+  const idx = QUALITY_MODES.indexOf(norm);
+  return QUALITY_MODES[(idx + 1) % QUALITY_MODES.length];
+}
+
+/**
+ * Cycle full HUD quality preset forward: auto -> low -> medium -> high -> auto.
+ */
+export function nextQualityMode(current) {
+  const norm = normalizeQualityMode(current) ?? "auto";
+  const idx = QUALITY_PRESETS.indexOf(norm);
+  return QUALITY_PRESETS[(idx + 1) % QUALITY_PRESETS.length];
+}
+
+/**
+ * Resolve effective 3D graphics toggles by combining the preset defaults with any user overrides.
+ */
+export function resolveSceneSettings({
+  mode = "auto",
+  tier = "high",
+  overrides = {},
+  reducedMotion = false,
+} = {}) {
+  const normMode = normalizeQualityMode(mode) ?? "auto";
+  const resolvedTier = normMode === "auto" ? (normalizeQuality(tier) ?? "high") : normMode;
+  const base = QUALITY_SETTINGS[resolvedTier];
+  const o = overrides && typeof overrides === "object" ? overrides : {};
+  const botStyle = o.botStyle === "classic" || o.botStyle === "prime" ? o.botStyle : base.botStyle;
+  const shadows = typeof o.shadows === "boolean" ? o.shadows : base.shadows;
+  const bloom = typeof o.bloom === "boolean" ? o.bloom : base.bloom;
+  const particles = typeof o.particles === "boolean" ? o.particles : base.particles;
+  const fpsLimit = o.fpsLimit === 30 || o.fpsLimit === 60 ? o.fpsLimit : base.fpsLimit;
+  const reduceMotion =
+    typeof o.reduceMotion === "boolean" ? o.reduceMotion : Boolean(reducedMotion);
+  const custom =
+    botStyle !== base.botStyle ||
+    shadows !== base.shadows ||
+    bloom !== base.bloom ||
+    particles !== base.particles ||
+    fpsLimit !== base.fpsLimit ||
+    typeof o.reduceMotion === "boolean";
+  return {
+    mode: normMode,
+    tier: resolvedTier,
+    custom,
+    botStyle,
+    shadows,
+    bloom,
+    particles,
+    fpsLimit,
+    dprMax: base.dprMax,
+    groundMaxPx: base.groundMaxPx,
+    reduceMotion,
+  };
+}
+
+/**
+ * Return user-facing labels and description for a quality preset or Auto mode.
+ */
+export function qualityView(quality, resolvedTier = null, custom = false) {
+  const mode = normalizeQualityMode(quality) ?? "high";
+  const tier = mode === "auto" ? (normalizeQuality(resolvedTier) ?? "high") : mode;
+  const base = QUALITY_DETAILS[tier];
+  if (custom) {
+    return {
+      id: mode,
+      label: mode === "auto" ? "Auto" : base.label,
+      shortLabel: "Custom",
+      note: "Custom 3D settings active. Click Auto or any preset to reset.",
+    };
+  }
+  if (mode === "auto") {
+    return {
+      id: "auto",
+      label: "Auto",
+      shortLabel: `Auto (${base.shortLabel})`,
+      note: `Auto (${base.shortLabel}): adjusts to your hardware and live frame rate.`,
+    };
+  }
+  return base;
+}
+
+/**
+ * Pick the initial 3D quality tier ("low", "medium", or "high") from explicit settings and
+ * device hardware hints so low-spec laptops stay smooth while capable systems keep High fidelity.
+ */
+export function defaultQuality({
+  param = null,
+  stored = null,
+  lite = false,
+  reducedMotion = false,
+  hardwareConcurrency = 0,
+  deviceMemory = 0,
+} = {}) {
+  const explicit = normalizeQuality(param);
+  if (explicit) return explicit;
+  if (lite) return "low";
+  const saved = normalizeQuality(stored);
+  if (saved) return saved;
+  if (reducedMotion) return "low";
+  const cores = Number(hardwareConcurrency);
+  const ram = Number(deviceMemory);
+  if (ram > 0 && ram <= 4) return "low";
+  if (cores > 0 && cores <= 2) return "low";
+  if (cores > 0 && cores <= 4) return "medium";
+  return "high";
+}

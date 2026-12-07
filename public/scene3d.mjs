@@ -4,14 +4,16 @@
 // sun/moon/stars, day-night blending, neighbour islands joined by bridges, HTML labels, picking,
 // and five camera modes (Orbit, Top-Down, Street, Follow Bot, Cinematic).
 // Loaded lazily by village.mjs; the classic 2D canvas renderer stays available as a fallback.
-import * as THREE from "./vendor/three/build/three.module.js";
-import { OrbitControls } from "./vendor/three/examples/jsm/controls/OrbitControls.js";
-import { EffectComposer } from "./vendor/three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "./vendor/three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "./vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "./vendor/three/examples/jsm/postprocessing/OutputPass.js";
-import { mergeGeometries } from "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js";
-import { GLTFLoader } from "./vendor/three/examples/jsm/loaders/GLTFLoader.js";
+import {
+  THREE,
+  OrbitControls,
+  EffectComposer,
+  RenderPass,
+  UnrealBloomPass,
+  OutputPass,
+  mergeGeometries,
+  GLTFLoader,
+} from "./vendor/three/three-bundle.mjs";
 import {
   DECOR_LANTERNS,
   DECOR_TREES,
@@ -46,7 +48,7 @@ import {
   zoomFov,
 } from "./pano-model.mjs";
 import { botModelChoice, missingJoints, PRIME_MODEL_URL, primeMeshInfo } from "./prime-model.mjs";
-import { conflictPairs, heatPulse } from "./render-model.mjs";
+import { conflictPairs, heatPulse, normalizeQuality, QUALITY_SETTINGS } from "./render-model.mjs";
 import {
   CAMERA_MODES,
   CELL,
@@ -505,10 +507,10 @@ function groundTexture(
   cells,
   buildingCells,
   seed,
-  { lo = 0, n = 11, terrain = [] } = {},
+  { lo = 0, n = 11, terrain = [], maxPx = 1024 } = {},
 ) {
-  // About 93 px per cell (1024 px for the compact 11-cell island), capped at 2048 px.
-  const S = Math.min(2048, Math.ceil((n * 1024) / 11 / 64) * 64);
+  // About 93 px per cell (1024 px for the compact 11-cell island), capped at maxPx to keep VRAM small.
+  const S = Math.min(maxPx, Math.ceil((n * 1024) / 11 / 64) * 64);
   const px = S / n;
   const c = canvas(S, S);
   const ctx = c.getContext("2d");
@@ -602,13 +604,12 @@ function groundTexture(
   ctx.globalAlpha = 1;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  tex.userData.owned = true;
+  tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   return tex;
 }
 
 function waterNormalTexture() {
-  const S = 256;
+  const S = 128;
   const c = canvas(S, S);
   const ctx = c.getContext("2d");
   const img = ctx.createImageData(S, S);
@@ -904,6 +905,11 @@ class Particles {
   }
 
   update(dt) {
+    if (this.count === 0) {
+      this.points.visible = false;
+      return;
+    }
+    this.points.visible = true;
     let i = 0;
     while (i < this.count) {
       this.life[i] -= dt;
@@ -1230,8 +1236,8 @@ function gearMesh(parent, m, r, teeth, depth = 0.12) {
   return gear;
 }
 
-function smokeFrom(fx, pos, rate, dt, night) {
-  if (Math.random() > rate * dt * 60) return;
+function smokeFrom(fx, pos, rate, dt, night, highQuality = true) {
+  if (!highQuality || Math.random() > rate * dt * 60) return;
   const tone = night ? 0.22 : 0.62;
   fx.smoke.emit(
     pos.x + (Math.random() - 0.5) * 0.1,
@@ -1352,7 +1358,14 @@ const BUILDERS = {
       anim(t, dt, s) {
         gearPivot.rotation.x = t * (s.active ? 1.6 : 0.15);
         if (s.motion)
-          smokeFrom(s.fx, k.local(chimneyTop), s.active ? 0.55 : 0.12, dt, s.night > 0.5);
+          smokeFrom(
+            s.fx,
+            k.local(chimneyTop),
+            s.active ? 0.55 : 0.12,
+            dt,
+            s.night > 0.5,
+            s.highQuality,
+          );
       },
     };
   },
@@ -3097,9 +3110,19 @@ function addRobotFx(r) {
   r.scan.castShadow = false;
   r.scan.visible = false;
   r.clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);
+  r.clipping = false;
+}
+
+/** Enable the world-space spawn/leave clipping plane only while a robot is beaming in or out. */
+function setRobotClipping(r, on) {
+  if (r.clipping === on) return;
+  r.clipping = on;
+  const planes = on ? [r.clip] : null;
   for (const key of ["chrome", "gun", "dark", "seam", "eye", "core", "trim"]) {
-    r.m[key].clippingPlanes = [r.clip];
-    r.m[key].clipShadows = true;
+    const mm = r.m[key];
+    mm.clippingPlanes = planes;
+    mm.clipShadows = on;
+    mm.needsUpdate = true;
   }
 }
 
@@ -3658,11 +3681,26 @@ function span(className, text) {
 // Main scene
 // ---------------------------------------------------------------------------------------------
 
+function isSoftwareWebGL(renderer) {
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    if (!dbg) return false;
+    const name = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? "");
+    return /swiftshader|llvmpipe|software|basic render|mesa offscreen/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Create the realistic 3D village inside `container`.
  * @param {object} opts
  * @param {HTMLElement} opts.container
  * @param {(now:number) => any[]} opts.getFrame  frame villages from village.mjs
+ * @param {"low"|"medium"|"high"} [opts.quality]
+ * @param {boolean} [opts.autoQuality]
+ * @param {(q:"low"|"medium"|"high") => void} [opts.onAutoQuality]
  * @param {(hit: {kind:string,key:string}|null) => void} [opts.onHover]
  * @param {(hit: {kind:string,key:string}|null) => void} [opts.onSelect]
  * @param {(info: {zoom:number, azimuth:number, mode:string}) => void} [opts.onCamera]
@@ -3672,9 +3710,19 @@ export function createScene3D(opts) {
   const { container } = opts;
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
-    powerPreference: "high-performance",
+    powerPreference: "default",
   });
-  renderer.shadowMap.enabled = true;
+  const normQuality = (q) => normalizeQuality(q) ?? "high";
+  const initialQuality =
+    opts.autoQuality && isSoftwareWebGL(renderer) ? "low" : normQuality(opts.quality);
+  const urlParams = new URLSearchParams(globalThis.location?.search ?? "");
+  const initialPrefs = {
+    ...QUALITY_SETTINGS[initialQuality],
+    ...(opts.prefs && typeof opts.prefs === "object" ? opts.prefs : {}),
+    ...(urlParams.has("bot") ? { botStyle: botModelChoice(globalThis.location?.search) } : {}),
+  };
+  const initialShadows = Boolean(initialPrefs.shadows);
+  renderer.shadowMap.enabled = initialShadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -3713,7 +3761,11 @@ export function createScene3D(opts) {
   const hemi = new THREE.HemisphereLight(0xdfeeff, 0x4d5a36, 1.1);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1dc, 3);
-  sun.castShadow = true;
+  sun.castShadow = initialShadows;
+  sun.shadow.mapSize.set(
+    initialQuality === "high" ? 2048 : 1024,
+    initialQuality === "high" ? 2048 : 1024,
+  );
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 3;
@@ -3793,14 +3845,19 @@ export function createScene3D(opts) {
   };
   for (const p of Object.values(fx)) scene.add(p.points);
 
-  const envDay = buildEnvironment(renderer, 0);
-  const envNight = buildEnvironment(renderer, 1);
-  scene.environment = envDay;
+  let envDay = null;
+  let envNight = null;
+  const getEnv = (nightMode) => {
+    if (nightMode) return (envNight ??= buildEnvironment(renderer, 1));
+    return (envDay ??= buildEnvironment(renderer, 0));
+  };
+  scene.environment = getEnv(false);
 
   // Post-processing
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.4, 0.55, 0.88);
+  bloom.enabled = Boolean(initialPrefs.bloom);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -3817,9 +3874,15 @@ export function createScene3D(opts) {
     azimuth: Math.PI / 4,
     theme: "day",
     night: 0,
-    quality: "high",
+    quality: initialQuality,
+    prefs: { ...initialPrefs },
+    autoQuality: Boolean(opts.autoQuality),
     reduced: false,
     active: true,
+    dirty: true,
+    lastRender: 0,
+    camUntil: 0,
+    slowFrames: 0,
     flight: null,
     tween: null,
     selectedBot: null,
@@ -3845,19 +3908,20 @@ export function createScene3D(opts) {
     dragging: false,
   };
 
-  // Robots are Prime units (public/models/prime_unit.glb) once that model has loaded. New robots
-  // wait a moment for it; when it is missing, broken or slow, or the page has `?bot=classic`, they
-  // are the procedural robot instead.
+  // Robots are Prime units (public/models/prime_unit.glb) or lightweight classic procedural robots
+  // (~50x fewer triangles, zero extra download), switchable live from View options.
   const botModel = {
-    want: botModelChoice(globalThis.location?.search),
     template: null,
     state: "off",
     since: performance.now(),
     swap: false,
     disposed: false,
   };
-  if (botModel.want === "prime") {
+  function loadPrimeModel() {
+    if (botModel.state !== "off") return;
+    if (state.prefs.botStyle !== "prime") return;
     botModel.state = "loading";
+    botModel.since = performance.now();
     new GLTFLoader().load(
       PRIME_MODEL_URL,
       (gltf) => {
@@ -3869,8 +3933,8 @@ export function createScene3D(opts) {
         }
         botModel.template = template;
         botModel.state = "ready";
-        // Robots built while the model was still on its way beam back in as Prime units.
         botModel.swap = state.robots.size > 0;
+        state.dirty = true;
       },
       undefined,
       () => {
@@ -3878,10 +3942,13 @@ export function createScene3D(opts) {
       },
     );
   }
+  loadPrimeModel();
   const modelPending = () =>
     botModel.state === "loading" && performance.now() - botModel.since < MODEL_WAIT_MS;
+  const usePrime = () => Boolean(botModel.template) && state.prefs.botStyle === "prime";
   const buildRobot = (role) =>
-    botModel.template ? buildPrime(role, botModel.template) : buildUltron(role);
+    usePrime() ? buildPrime(role, botModel.template) : buildUltron(role);
+  const groundCache = new Map();
 
   // ------------------------------------------------------------------ world building
   function worldSignature(villages) {
@@ -3980,11 +4047,23 @@ export function createScene3D(opts) {
       ig.add(body);
       // Grass slabs either side of the stream
       const terrain = ringTerrain(isl.board);
-      const tex = groundTexture(renderer, paths, bCells, seed, {
-        lo: loC,
-        n: hiC - loC + 1,
-        terrain,
-      });
+      const maxPx = QUALITY_SETTINGS[state.quality]?.groundMaxPx ?? 1024;
+      const gKey = `${maxPx}|${seed}|${loC}|${hiC}|${paths.map((c) => `${c.col},${c.row}`).join(";")}|${bCells.map((c) => `${c.col},${c.row}`).join(";")}`;
+      let tex = groundCache.get(gKey);
+      if (!tex) {
+        tex = groundTexture(renderer, paths, bCells, seed, {
+          lo: loC,
+          n: hiC - loC + 1,
+          terrain,
+          maxPx,
+        });
+        if (groundCache.size >= 16) {
+          const oldest = groundCache.keys().next().value;
+          groundCache.get(oldest)?.dispose();
+          groundCache.delete(oldest);
+        }
+        groundCache.set(gKey, tex);
+      }
       const grassMat = owned(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 }));
       const z0s = STREAM_ROW * CELL;
       const z1s = (STREAM_ROW + 1) * CELL;
@@ -4896,6 +4975,7 @@ export function createScene3D(opts) {
     // Teleport: a beam and a scan ring build the body from the feet up (beam-out reverses it).
     const spawning = waiting || action?.name === "spawn";
     if (spawning) {
+      setRobotClipping(r, true);
       const u = waiting ? 0 : action.u;
       const build = clamp((u - 0.06) / 0.5, 0, 1);
       const h = build * 1.95;
@@ -4928,10 +5008,13 @@ export function createScene3D(opts) {
           -0.05,
         );
       }
-    } else if (r.clip.constant < 1e3) {
-      r.clip.constant = 1e4;
-      r.scan.visible = false;
-      r.beam.visible = false;
+    } else {
+      if (r.clipping) setRobotClipping(r, false);
+      if (r.clip.constant < 1e3) {
+        r.clip.constant = 1e4;
+        r.scan.visible = false;
+        r.beam.visible = false;
+      }
     }
     if (!action || !motion) return;
     const p = r.root.position;
@@ -5016,6 +5099,7 @@ export function createScene3D(opts) {
 
   /** A removed unit beams out: the scan erases it from the head down, then it is disposed. */
   function beamOut(r, t) {
+    setRobotClipping(r, true);
     const u = state.reduced ? 1 : clamp((t - r.leaving) / 0.9, 0, 1);
     const h = (1 - u) * 1.95;
     r.clip.constant = r.root.position.y + h;
@@ -5057,11 +5141,19 @@ export function createScene3D(opts) {
   function animateBuildings(villages, t, dt) {
     if (!state.world) return;
     const night = state.night;
+    const highQuality = Boolean(state.prefs.particles);
     for (const v of villages) {
       for (const b of v.buildings ?? []) {
         const inst = state.world.buildings.get(b._hitKey ?? b.id);
         if (!inst) continue;
-        const s = { active: Boolean(b.active), night, fx, gates: b.gates, motion: !state.reduced };
+        const s = {
+          active: Boolean(b.active),
+          night,
+          fx,
+          gates: b.gates,
+          motion: !state.reduced,
+          highQuality,
+        };
         inst.anim(t, dt, s);
         if (inst.windowMesh) inst.windowMesh.material = b.active ? M.windowActive : M.window;
         const focused = b.focused || state.hover?.key === inst.key || state.pinned === inst.key;
@@ -5075,10 +5167,10 @@ export function createScene3D(opts) {
     for (const lm of state.world.landmarks) {
       const v = villages.find((x) => x.id === lm.villageId);
       const busy = (v?.villagers ?? []).some((bot) => bot.status === "working");
-      lm.anim(t, dt, { active: busy, night, fx, motion: !state.reduced });
+      lm.anim(t, dt, { active: busy, night, fx, motion: !state.reduced, highQuality });
     }
     if (state.world.rising.length > 0) animateGrowth(performance.now());
-    if (!state.reduced) {
+    if (!state.reduced && highQuality) {
       for (const isl of state.world.islands) {
         for (const p of isl.mist) {
           if (Math.random() < 0.5)
@@ -5142,7 +5234,7 @@ export function createScene3D(opts) {
     scene.fog.color.lerpColors(cDay.fog, cNight.fog, n);
     seaMat.color.lerpColors(cDay.sea, cNight.sea, n);
     starMat.opacity = Math.max(0, n * 1.1 - 0.1);
-    scene.environment = n > 0.5 ? envNight : envDay;
+    scene.environment = getEnv(n > 0.5);
     scene.environmentIntensity = 0.95 * (1 - n) + 0.6 * n;
     renderer.toneMappingExposure = 1.0 + 0.15 * n;
     M.window.emissiveIntensity = 0.15 + 1.9 * n;
@@ -5496,8 +5588,13 @@ export function createScene3D(opts) {
     opts.onCamera?.({ zoom, azimuth: az, mode: state.mode });
   }
 
+  controls.addEventListener("change", () => {
+    state.camUntil = performance.now() + 450;
+    state.dirty = true;
+  });
   controls.addEventListener("start", () => {
     state.dragging = true;
+    state.dirty = true;
     state.flight = null;
     if (state.mode === "cinematic") {
       state.mode = "orbit";
@@ -6393,6 +6490,7 @@ export function createScene3D(opts) {
 
   // ------------------------------------------------------------------ labels
   const tmp = new THREE.Vector3();
+  const tmpLabel = new THREE.Vector3();
   function project(v3) {
     tmp.copy(v3).project(camera);
     if (tmp.z > 1 || tmp.z < -1) return null;
@@ -6409,7 +6507,7 @@ export function createScene3D(opts) {
     if (villages.length > 1 && state.world && !street) {
       for (const isl of state.world.islands) {
         const v = villages.find((x) => x.id === isl.id);
-        const p = project(new THREE.Vector3(isl.isl.cx, 7.5, isl.isl.z0 - 0.5));
+        const p = project(tmpLabel.set(isl.isl.cx, 7.5, isl.isl.z0 - 0.5));
         if (!p || !v) continue;
         const active = (v.villagers ?? []).filter((b) => b.status === "working").length;
         labels.put(
@@ -6452,7 +6550,7 @@ export function createScene3D(opts) {
       const selected = state.selectedBot === r.key || bot.selected;
       if (!selected && d > (street ? 24 : 52)) continue;
       const p = project(
-        new THREE.Vector3(r.root.position.x, r.root.position.y + 1.65, r.root.position.z),
+        tmpLabel.set(r.root.position.x, r.root.position.y + 1.65, r.root.position.z),
       );
       if (!p) continue;
       const status = bot.status ?? "idle";
@@ -6472,7 +6570,7 @@ export function createScene3D(opts) {
       );
       if ((status === "working" || status === "waiting") && (selected || d < 24) && bot.activity) {
         const q = project(
-          new THREE.Vector3(r.root.position.x, r.root.position.y + 2.05, r.root.position.z),
+          tmpLabel.set(r.root.position.x, r.root.position.y + 2.05, r.root.position.z),
         );
         if (q) {
           labels.put(
@@ -6501,7 +6599,7 @@ export function createScene3D(opts) {
           const d = camPos.distanceTo(inst.origin);
           const focus = b.focused || state.hover?.key === inst.key || state.pinned === inst.key;
           if (!focus && d > (street ? 20 : 46)) continue;
-          const p = project(new THREE.Vector3(inst.origin.x, inst.top + 0.3, inst.origin.z));
+          const p = project(tmpLabel.set(inst.origin.x, inst.top + 0.3, inst.origin.z));
           if (!p) continue;
           const lvl = Number(b.level) || 0;
           labels.put(
@@ -6845,14 +6943,17 @@ export function createScene3D(opts) {
     resize.force = false;
     state.width = w;
     state.height = h;
-    const pr = Math.min(window.devicePixelRatio || 1, state.quality === "high" ? 2 : 1);
+    const pr = Math.min(window.devicePixelRatio || 1, QUALITY_SETTINGS[state.quality]?.dprMax ?? 2);
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(pr);
-    composer.setSize(w, h);
+    if (state.prefs.bloom) {
+      composer.setPixelRatio(pr);
+      composer.setSize(w, h);
+    }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     particleScale();
+    state.dirty = true;
   }
 
   /** Particle sprites size with the viewport height and the field of view. */
@@ -6866,23 +6967,69 @@ export function createScene3D(opts) {
   const ro = new ResizeObserver(() => resize());
   ro.observe(container);
 
-  function applyQuality() {
-    const high = state.quality === "high";
-    sun.shadow.mapSize.set(high ? 2048 : 1024, high ? 2048 : 1024);
+  function applyQuality(prevBotStyle = state.prefs.botStyle) {
+    const shadows = Boolean(state.prefs.shadows);
+    renderer.shadowMap.enabled = shadows;
+    sun.castShadow = shadows;
+    const shadowPx = state.quality === "high" ? 2048 : 1024;
+    sun.shadow.mapSize.set(shadowPx, shadowPx);
     if (sun.shadow.map) {
       sun.shadow.map.dispose();
       sun.shadow.map = null;
     }
-    bloom.enabled = high;
+    bloom.enabled = Boolean(state.prefs.bloom);
+    if (state.prefs.botStyle === "prime") loadPrimeModel();
+    if (botModel.template && state.robots.size > 0 && prevBotStyle !== state.prefs.botStyle) {
+      botModel.swap = true;
+    }
+    state.dirty = true;
     resize.force = true;
     resize();
   }
 
+  function frameGapMs(now) {
+    if (
+      state.dirty ||
+      state.hoverDirty ||
+      state.dragging ||
+      now < state.camUntil ||
+      state.tween ||
+      state.flight ||
+      state.leaving.size > 0 ||
+      state.night !== (state.theme === "night" ? 1 : 0) ||
+      state.world?.rising?.length > 0 ||
+      state.mode === "cinematic" ||
+      (state.mode === "pano" &&
+        (pano.spin ||
+          pano.glide ||
+          pano.lookTo ||
+          Math.abs(pano.vyaw) > 1e-3 ||
+          Math.abs(pano.vpitch) > 1e-3))
+    ) {
+      return 0;
+    }
+    if (typeof document.hasFocus === "function" && !document.hasFocus()) return 200;
+    const activeCapMs = state.prefs.fpsLimit <= 30 ? 33 : 0;
+    let activeRobots = false;
+    for (const r of state.robots.values()) {
+      if (r.trip || r.action) return activeCapMs;
+      if (r.bot?.status === "working") activeRobots = true;
+    }
+    if (!activeRobots && fx.sparks.count === 0 && fx.smoke.count === 0 && fx.water.count === 0) {
+      return 120;
+    }
+    return activeCapMs;
+  }
+
   function frame(now) {
     state.raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, Math.max(0.001, (now - state.last) / 1000));
-    state.last = now;
     if (!state.active || document.hidden) return;
+    if (state.lastRender && now - state.lastRender < frameGapMs(now)) return;
+    const renderStart = performance.now();
+    const dt = Math.min(0.1, Math.max(0.001, (now - (state.lastRender || state.last)) / 1000));
+    state.last = now;
+    state.lastRender = now;
+    state.dirty = false;
     resize();
     if (!state.reduced) state.animT += dt;
     const t = state.animT;
@@ -6934,33 +7081,72 @@ export function createScene3D(opts) {
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
     updateHover();
-    if (state.quality === "high") composer.render(dt);
+    if (state.prefs.bloom) composer.render(dt);
     else renderer.render(scene, camera);
     updateLabels(villages);
     emitCamera();
+    if (state.autoQuality && state.quality !== "low") {
+      if (performance.now() - renderStart > 45) {
+        state.slowFrames += 1;
+        if (state.slowFrames >= 30) {
+          state.slowFrames = 0;
+          const prevBot = state.prefs.botStyle;
+          state.quality = state.quality === "high" ? "medium" : "low";
+          state.prefs = { ...QUALITY_SETTINGS[state.quality] };
+          applyQuality(prevBot);
+          opts.onAutoQuality?.(state.quality);
+        }
+      } else {
+        state.slowFrames = 0;
+      }
+    }
     opts.onAfterFrame?.();
   }
   state.raf = requestAnimationFrame(frame);
 
   return {
     canvas: canvasEl,
+    markDirty() {
+      state.dirty = true;
+    },
     setTheme(theme) {
       state.theme = theme === "night" ? "night" : "day";
+      state.dirty = true;
       // No dusk fade on first load: start directly in the requested time of day.
       if (!state.world) state.night = state.theme === "night" ? 1 : 0;
     },
-    setQuality(q) {
-      state.quality = q === "low" ? "low" : "high";
-      applyQuality();
+    setQuality(q, qualityOpts = {}) {
+      const next = normQuality(q);
+      state.autoQuality = Boolean(qualityOpts.auto);
+      state.slowFrames = 0;
+      const prevBot = state.prefs.botStyle;
+      state.quality = next;
+      state.prefs = {
+        ...QUALITY_SETTINGS[next],
+        ...(qualityOpts.prefs && typeof qualityOpts.prefs === "object" ? qualityOpts.prefs : {}),
+      };
+      applyQuality(prevBot);
+    },
+    setPreferences(partial = {}) {
+      if (!partial || typeof partial !== "object") return;
+      const prevBot = state.prefs.botStyle;
+      state.prefs = { ...state.prefs, ...partial };
+      if (typeof partial.autoQuality === "boolean") state.autoQuality = partial.autoQuality;
+      applyQuality(prevBot);
     },
     getQuality: () => state.quality,
+    getPreferences: () => ({ ...state.prefs }),
     setReduced(value) {
       state.reduced = Boolean(value);
+      state.dirty = true;
       applyModeLimits();
     },
     setActive(value) {
       state.active = Boolean(value);
-      if (state.active) resize.force = true;
+      if (state.active) {
+        state.dirty = true;
+        resize.force = true;
+      }
     },
     setCameraMode,
     getCameraMode: () => state.mode,
@@ -6983,6 +7169,7 @@ export function createScene3D(opts) {
     setPanoSpin(on) {
       pano.spin = Boolean(on);
       if (on) pano.touched = false;
+      state.dirty = true;
       emitPano(true);
     },
     /** Static map data for the 360° minimap (islands, bridges, buildings, streets). */
@@ -7017,6 +7204,7 @@ export function createScene3D(opts) {
     emote(key, name) {
       const r = state.robots.get(key);
       if (!r || state.reduced || !EMOTES.includes(name)) return false;
+      state.dirty = true;
       if (name === "hop") {
         if (r.trip) return false;
         const p = r.root.position;
@@ -7033,6 +7221,7 @@ export function createScene3D(opts) {
     focusBot,
     setSelectedBot(key) {
       state.selectedBot = key ?? null;
+      state.dirty = true;
       if (!key && state.mode === "follow") {
         state.mode = "orbit";
         applyModeLimits();
@@ -7041,6 +7230,7 @@ export function createScene3D(opts) {
     },
     setPinned(key) {
       state.pinned = key ?? null;
+      state.dirty = true;
     },
     /** CSS pixel anchor (relative to the container) above a building or robot, or null. */
     anchorFor(kind, key) {
@@ -7060,6 +7250,10 @@ export function createScene3D(opts) {
       ro.disconnect();
       controls.dispose();
       if (state.world) disposeTree(state.world.group);
+      for (const tex of groundCache.values()) tex.dispose();
+      groundCache.clear();
+      envDay?.dispose();
+      envNight?.dispose();
       for (const r of state.robots.values()) disposeTree(r.root);
       for (const r of state.leaving) disposeTree(r.root);
       botModel.disposed = true;

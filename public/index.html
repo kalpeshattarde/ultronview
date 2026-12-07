@@ -321,6 +321,18 @@
               <span class="btn-label">View options</span>
             </button>
             <button
+              id="btn-quality-quick"
+              class="btn btn-sm glass"
+              type="button"
+              title="Cycle 3D quality preset: Auto, Low, Balanced, or High"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z" />
+              </svg>
+              <span class="btn-label">Quality:</span>
+              <span id="quality-quick-value">High</span>
+            </button>
+            <button
               id="btn-help"
               class="btn btn-sm glass"
               type="button"
@@ -344,18 +356,67 @@
                 Classic 2D
               </button>
             </div>
-            <p class="pop-title">Scene</p>
+            <p id="lite-note" class="note pop-note" hidden>
+              Classic 2D skips WebGL and 3D models for light devices. Switch back anytime.
+            </p>
+            <p id="quality-title" class="pop-title">3D Quality</p>
+            <div id="quality-group" class="seg-group" role="group" aria-label="3D Quality">
+              <button class="btn btn-sm" type="button" data-quality="auto" aria-pressed="true">
+                Auto
+              </button>
+              <button class="btn btn-sm" type="button" data-quality="low" aria-pressed="false">
+                Low
+              </button>
+              <button class="btn btn-sm" type="button" data-quality="medium" aria-pressed="false">
+                Balanced
+              </button>
+              <button class="btn btn-sm" type="button" data-quality="high" aria-pressed="false">
+                High
+              </button>
+            </div>
+            <p id="quality-note" class="note pop-note">
+              High: Prime bots, bloom, crisp 2048px shadows, 60 FPS.
+            </p>
+            <p id="bots-title" class="pop-title">Robots &amp; Frame rate</p>
+            <div id="bots-fps-row" class="pop-row">
+              <div id="bot-style-group" class="seg-group" role="group" aria-label="Robot style">
+                <button class="btn btn-sm" type="button" data-bot-style="prime" aria-pressed="true">
+                  Prime 3D
+                </button>
+                <button
+                  class="btn btn-sm"
+                  type="button"
+                  data-bot-style="classic"
+                  aria-pressed="false"
+                >
+                  Classic
+                </button>
+              </div>
+              <div id="fps-group" class="seg-group" role="group" aria-label="Frame rate cap">
+                <button class="btn btn-sm" type="button" data-fps="60" aria-pressed="true">
+                  60 FPS
+                </button>
+                <button class="btn btn-sm" type="button" data-fps="30" aria-pressed="false">
+                  30 FPS
+                </button>
+              </div>
+            </div>
+            <p id="scene-title" class="pop-title">Effects &amp; Motion</p>
             <div class="pop-row">
-              <button
-                id="btn-quality"
-                class="btn btn-sm"
-                type="button"
-                title="High: bloom, soft shadows, 2x resolution. Low: faster on laptops."
-              >
-                Quality: High
+              <button id="btn-shadows" class="btn btn-sm" type="button" aria-pressed="true">
+                Shadows
+              </button>
+              <button id="btn-bloom" class="btn btn-sm" type="button" aria-pressed="true">
+                Bloom
+              </button>
+              <button id="btn-particles" class="btn btn-sm" type="button" aria-pressed="true">
+                Particles
               </button>
               <button id="btn-links" class="btn btn-sm" type="button" aria-pressed="true">
                 Agent links
+              </button>
+              <button id="btn-reduce-motion" class="btn btn-sm" type="button" aria-pressed="false">
+                Reduce motion
               </button>
             </div>
           </div>

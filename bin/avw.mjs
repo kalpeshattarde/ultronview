@@ -6,57 +6,34 @@ import { spawn } from "node:child_process";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONFIG_FILENAME, loadConfigOrThrow } from "../src/config.mjs";
-import { GUARD_TIMEOUT, USAGE_LIMITS } from "../src/contract.mjs";
 import { isEntryPoint } from "../src/entry.mjs";
-import { exportStaticSite, packageVersion } from "../src/export.mjs";
-import { sessionFromEnv } from "../src/hook.mjs";
-import {
-  checkGuardTimeout,
-  HOOK_COMMAND,
-  inNpxCache,
-  installAllHooks,
-  installedHookProviders,
-  normalizeHookProviders,
-} from "../src/install-hooks.mjs";
-import {
-  findFreePort,
-  findInstanceForProject,
-  findInstanceForProjects,
-  isPortFree,
-  listLiveInstances,
-  neighborTarget,
-  portFromEnv,
-  probeServer,
-  projectKey,
-  registeredKeys,
-  stateMatchesExactProjects,
-} from "../src/instances.mjs";
-import { run as runMsg } from "../src/msg.mjs";
-import { MODEL_PRICING, mergePricing, PRICING_AS_OF } from "../src/pricing.mjs";
-import {
-  createUsageProxy,
-  createVillageClient,
-  DEFAULT_PROXY_PORT,
-  DEFAULT_UPSTREAMS,
-} from "../src/proxy.mjs";
-import { createVillageServer } from "../src/server.mjs";
+import { inNpxCache } from "../src/install-hooks.mjs";
+import { portFromEnv, projectKey } from "../src/instances.mjs";
 
 const SELF_PATH = fileURLToPath(import.meta.url);
+const ROOT_DIR = path.resolve(path.dirname(SELF_PATH), "..");
 const NORMALIZED_SELF = SELF_PATH.split(path.sep).join("/");
-const EXAMPLES_DIR = path.resolve(path.dirname(SELF_PATH), "..", "examples");
+const EXAMPLES_DIR = path.join(ROOT_DIR, "examples");
 /** How printed hints call this CLI: through npx when it runs from npx's download cache. */
 const CLI = inNpxCache(SELF_PATH) ? "npx ultronview" : "ultronview";
+
+async function readVersion() {
+  try {
+    return JSON.parse(await readFile(path.join(ROOT_DIR, "package.json"), "utf8")).version;
+  } catch {
+    return "unknown";
+  }
+}
 
 const HELP = `UltronView: watch your AI coding agents build your project in a local 3D village, and
 export a static 3D showcase of it. "avw" is a short name for the same command.
 
 Usage:
   ultronview             Watch this folder (serve --project . --port auto --open); --no-open keeps
-                         the browser closed
-  ultronview demo        [--project <path>] [--port <number|auto>] [--no-open]
+                         the browser closed; --lite opens Classic 2D mode for low-spec hardware
+  ultronview demo        [--project <path>] [--port <number|auto>] [--lite] [--no-open]
   ultronview quickstart  [--dir <path>] [--port <number|auto>] [--proxy-port <n>] [--budget <usd>] [--no-open]
-  ultronview serve       [--project <path> ...] [--projects <p1,p2>] [--demo] [--port <number|auto>] [--background] [--open]
+  ultronview serve       [--project <path> ...] [--projects <p1,p2>] [--demo] [--lite] [--port <number|auto>] [--background] [--open]
   ultronview export      [--project <path> ...] [--projects <p1,p2>] [--out <dir>] [--demo]
   ultronview ensure      [--project <path> ...] [--projects <p1,p2>] [--port <number|auto>]
   ultronview list
@@ -104,6 +81,7 @@ Options:
   --global            With prompt, use the installed "ultronview" command instead of this file's path
   --npx               With prompt, use "npx ultronview"
   --open              With serve, open the village in your browser once it is up
+  --lite              With serve or demo, open in lightweight Classic 2D mode (skips 3D & WebGL)
   --path <file>       With emit, the file being worked on. A file in a neighbour village that the
                       same server shows makes the robot fly over to work there
   --session <id>      With emit, the session (default: AVW_SESSION in a run the village started,
@@ -136,8 +114,8 @@ Options:
   --project <path>      Project whose village receives usage (default: current folder)
   --village-port <n>    Village port (default: the running village for --project, else its config)
   --pricing <file>      JSON price overrides: { "<model>": { "input": 3, "output": 15 } } (USD per 1M tokens)
-  --anthropic-upstream  Anthropic API base (default ${DEFAULT_UPSTREAMS.anthropic})
-  --openai-upstream     OpenAI API base (default ${DEFAULT_UPSTREAMS.openai})
+  --anthropic-upstream  Anthropic API base (default https://api.anthropic.com)
+  --openai-upstream     OpenAI API base (default https://api.openai.com/v1)
 
 Sessions: send the header "x-avw-session: <id>" to label a session (Claude Code:
 ANTHROPIC_CUSTOM_HEADERS="x-avw-session: myrun1"). Use either the proxy or "hooks install
@@ -222,6 +200,7 @@ function parsePortOverride(argv) {
 }
 
 async function isServerAlive(port) {
+  const { probeServer } = await import("../src/instances.mjs");
   return Boolean(await probeServer(port, 800));
 }
 
@@ -245,6 +224,7 @@ async function spawnBackgroundServe(projectDirs, port, demo = false) {
 }
 
 async function loadPrimaryAndExpand(projectDirs, fixedPort) {
+  const { loadConfigOrThrow } = await import("../src/config.mjs");
   const primaryConfig = await loadConfigOrThrow(projectDirs[0], { port: fixedPort });
   if (projectDirs.length === 1 && primaryConfig.neighbors?.length) {
     const expanded = [projectDirs[0]];
@@ -267,6 +247,7 @@ async function loadPrimaryAndExpand(projectDirs, fixedPort) {
  * UltronView hooks yet, print how to add them.
  */
 async function printHooksTip(dirs) {
+  const { installedHookProviders } = await import("../src/install-hooks.mjs");
   for (const dir of dirs) {
     if ((await installedHookProviders(dir)).length) continue;
     console.log(
@@ -281,8 +262,13 @@ async function cmdServe(argv) {
     console.log(HELP);
     return 0;
   }
+  const [{ findFreePort }, { createVillageServer }] = await Promise.all([
+    import("../src/instances.mjs"),
+    import("../src/server.mjs"),
+  ]);
   const rawDirs = await resolveProjectDirs(argv);
   const demo = argv.includes("--demo");
+  const lite = argv.includes("--lite");
   const portSpec = parsePortOverride(argv);
   const { primaryConfig, dirs } = await loadPrimaryAndExpand(rawDirs, portSpec.port);
 
@@ -321,10 +307,10 @@ async function cmdServe(argv) {
   }
 
   const label = app.getState().projectName;
-  const url = `http://127.0.0.1:${actualPort}`;
+  const url = `http://127.0.0.1:${actualPort}${lite ? "/?lite=1" : ""}`;
   // One write, so the reminder always arrives with the address.
   console.log(
-    `UltronView (${label}) on ${url} (Ctrl+C to stop)${demo ? " [demo]" : ""}\n` +
+    `UltronView (${label}) on ${url} (Ctrl+C to stop)${demo ? " [demo]" : ""}${lite ? " [lite]" : ""}\n` +
       "Keep this window open: the village runs only while this command does.",
   );
   if (!demo) await printHooksTip(dirs);
@@ -349,6 +335,13 @@ async function cmdServe(argv) {
 }
 
 async function cmdEnsure(argv) {
+  const {
+    findFreePort,
+    findInstanceForProjects,
+    isPortFree,
+    probeServer,
+    stateMatchesExactProjects,
+  } = await import("../src/instances.mjs");
   const rawDirs = await resolveProjectDirs(argv);
   const demo = argv.includes("--demo");
   const portSpec = parsePortOverride(argv);
@@ -404,6 +397,7 @@ async function cmdEnsure(argv) {
 }
 
 async function cmdList() {
+  const { listLiveInstances } = await import("../src/instances.mjs");
   const live = await listLiveInstances();
   if (live.length === 0) {
     console.log("No running UltronView servers found.");
@@ -417,6 +411,10 @@ async function cmdList() {
 }
 
 async function cmdHooks(argv) {
+  const [
+    { GUARD_TIMEOUT },
+    { checkGuardTimeout, HOOK_COMMAND, installAllHooks, normalizeHookProviders },
+  ] = await Promise.all([import("../src/contract.mjs"), import("../src/install-hooks.mjs")]);
   const action = argv[0];
   if (!action || action === "--help" || action === "-h") {
     console.log(
@@ -506,7 +504,8 @@ const NPX_HOOKS_NOTE = `Note: these hooks run UltronView from npx's download cac
 For hooks that keep working, install it once with "npm install -g ultronview", then run this
 command again as "ultronview" instead of "npx ultronview".`;
 
-function parseUsdFlag(argv, name) {
+async function parseUsdFlag(argv, name) {
+  const { USAGE_LIMITS } = await import("../src/contract.mjs");
   const raw = readFlag(argv, name);
   if (raw === undefined) return null;
   const v = Number(raw);
@@ -533,11 +532,22 @@ async function cmdProxy(argv) {
     console.log(PROXY_HELP);
     return 0;
   }
+  const [
+    { loadConfigOrThrow },
+    { findInstanceForProject },
+    { MODEL_PRICING, mergePricing, PRICING_AS_OF },
+    { createUsageProxy, createVillageClient, DEFAULT_PROXY_PORT, DEFAULT_UPSTREAMS },
+  ] = await Promise.all([
+    import("../src/config.mjs"),
+    import("../src/instances.mjs"),
+    import("../src/pricing.mjs"),
+    import("../src/proxy.mjs"),
+  ]);
   const projectRoot = await assertProjectDir(readFlag(argv, "project"));
   const config = await loadConfigOrThrow(projectRoot);
   const port = parseWholeFlag(argv, "port", { min: 1, max: 65535, fallback: DEFAULT_PROXY_PORT });
-  const budgetUsd = parseUsdFlag(argv, "budget");
-  const dailyBudgetUsd = parseUsdFlag(argv, "daily-budget");
+  const budgetUsd = await parseUsdFlag(argv, "budget");
+  const dailyBudgetUsd = await parseUsdFlag(argv, "daily-budget");
   const maxCallsPerMin = parseWholeFlag(argv, "max-rpm", { min: 1, max: 100_000, fallback: 0 });
   let villagePort = parseWholeFlag(argv, "village-port", { min: 1, max: 65535, fallback: 0 });
   if (!villagePort) {
@@ -604,6 +614,15 @@ Reporting usage to UltronView on http://127.0.0.1:${villagePort} (${config.proje
 }
 
 async function cmdEmit(argv) {
+  const [
+    { loadConfigOrThrow },
+    { sessionFromEnv },
+    { findInstanceForProject, neighborTarget, registeredKeys },
+  ] = await Promise.all([
+    import("../src/config.mjs"),
+    import("../src/hook.mjs"),
+    import("../src/instances.mjs"),
+  ]);
   const projectRoot = await assertProjectDir(readFlag(argv, "project"));
   const portSpec = parsePortOverride(argv);
   const config = await loadConfigOrThrow(projectRoot, { port: portSpec.port });
@@ -697,6 +716,7 @@ Before starting work on ${primaryConfig.projectName}, ensure UltronView is runni
     return 0;
   }
 
+  const { loadConfigOrThrow } = await import("../src/config.mjs");
   const configs = await Promise.all(dirs.map((d) => loadConfigOrThrow(d)));
   if (separate) {
     const lines = [
@@ -739,7 +759,7 @@ Before starting work across [${names}], ensure the combined UltronView neighborh
 /** Open a local village URL in the default browser. Best effort: the URL is always printed too. */
 function openUrl(url) {
   // Only ever a loopback village URL, so nothing in it can reach a shell command line.
-  if (!/^http:\/\/127\.0\.0\.1:\d{1,5}\/?$/.test(url)) return;
+  if (!/^http:\/\/127\.0\.0\.1:\d{1,5}(?:\/\?lite=1)?$/.test(url)) return;
   const [cmd, args] =
     process.platform === "win32"
       ? ["cmd.exe", ["/d", "/c", "start", "", url]]
@@ -759,6 +779,7 @@ async function cmdDemo(argv) {
     return 0;
   }
   const args = ["--project", readFlag(argv, "project") ?? EXAMPLES_DIR, "--demo"];
+  if (argv.includes("--lite")) args.push("--lite");
   args.push("--port", readFlag(argv, "port") ?? "auto");
   if (!argv.includes("--no-open")) args.push("--open");
   return cmdServe(args);
@@ -770,7 +791,7 @@ Usage:
   ultronview quickstart [--dir <path>] [--port <number|auto>] [--proxy-port <n>] [--budget <usd>]
                         [--daily-budget <usd>] [--max-rpm <n>] [--no-open]
 
-It writes ${CONFIG_FILENAME} if the folder has none, installs hooks for Claude Code, Cursor,
+It writes agents-village.config.json if the folder has none, installs hooks for Claude Code, Cursor,
 Antigravity, and Codex (--guard --read-usage), starts the village on 127.0.0.1 and the usage
 proxy, opens the browser, and prints the base URL settings for PowerShell and bash. Ctrl+C stops both.
 `;
@@ -789,9 +810,26 @@ async function cmdQuickstart(argv) {
     console.log(QUICKSTART_HELP);
     return 0;
   }
+  const [
+    { CONFIG_FILENAME, loadConfigOrThrow },
+    { GUARD_TIMEOUT },
+    { installAllHooks },
+    { findFreePort, findInstanceForProject },
+    { MODEL_PRICING },
+    { createUsageProxy, createVillageClient, DEFAULT_PROXY_PORT, DEFAULT_UPSTREAMS },
+    { createVillageServer },
+  ] = await Promise.all([
+    import("../src/config.mjs"),
+    import("../src/contract.mjs"),
+    import("../src/install-hooks.mjs"),
+    import("../src/instances.mjs"),
+    import("../src/pricing.mjs"),
+    import("../src/proxy.mjs"),
+    import("../src/server.mjs"),
+  ]);
   const projectRoot = await assertProjectDir(readFlag(argv, "dir") ?? readFlag(argv, "project"));
-  const budgetUsd = parseUsdFlag(argv, "budget");
-  const dailyBudgetUsd = parseUsdFlag(argv, "daily-budget");
+  const budgetUsd = await parseUsdFlag(argv, "budget");
+  const dailyBudgetUsd = await parseUsdFlag(argv, "daily-budget");
   const maxCallsPerMin = parseWholeFlag(argv, "max-rpm", { min: 1, max: 100_000, fallback: 0 });
   const proxyPortFlag = parseWholeFlag(argv, "proxy-port", { min: 1, max: 65535, fallback: 0 });
   const portSpec = parsePortOverride(argv);
@@ -956,6 +994,7 @@ async function cmdExport(argv) {
     return 0;
   }
   checkExportArgs(argv);
+  const { exportStaticSite } = await import("../src/export.mjs");
   const rawDirs = await resolveProjectDirs(argv);
   const { primaryConfig, dirs } = await loadPrimaryAndExpand(rawDirs);
   const out = readFlag(argv, "out") ?? "dist";
@@ -1009,7 +1048,7 @@ const COMMANDS = {
   hooks: cmdHooks,
   proxy: cmdProxy,
   emit: cmdEmit,
-  msg: runMsg,
+  msg: async (argv) => (await import("../src/msg.mjs")).run(argv),
   prompt: cmdPrompt,
 };
 
@@ -1023,7 +1062,7 @@ export async function main(argv = process.argv.slice(2)) {
     return 0;
   }
   if (cmd === "version" || cmd === "--version" || cmd === "-v") {
-    console.log(await packageVersion());
+    console.log(await readVersion());
     return 0;
   }
   if (cmd === undefined || cmd.startsWith("-")) return cmdServe(defaultServeArgs(argv));

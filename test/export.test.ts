@@ -121,14 +121,11 @@ describe("exportStaticSite", () => {
       ".nojekyll",
       EXPORT_MARKER,
       "vendor/three/LICENSE",
-      "vendor/three/build/three.module.js",
-      "vendor/three/build/three.core.js",
-      "vendor/three/examples/jsm/controls/OrbitControls.js",
-      "vendor/three/examples/jsm/loaders/GLTFLoader.js",
+      "vendor/three/three-bundle.mjs",
     ]) {
       expect(onDisk, f).toContain(f);
     }
-    // Only the modules the page needs: not the whole three.js package.
+    // Only the bundled three.js module + license: not the whole three.js package.
     expect(onDisk.filter((f) => f.startsWith("vendor/three/")).length).toBeLessThan(30);
     expect(r.bytes).toBeGreaterThan(1_000_000);
     expect(JSON.parse(await readFile(path.join(r.out, EXPORT_MARKER), "utf8"))).toMatchObject({
@@ -145,11 +142,9 @@ describe("exportStaticSite", () => {
         expect(onDisk, `${file} imports ${spec}`).toContain(target);
       }
     }
-    const orbit = await readFile(
-      path.join(r.out, "vendor/three/examples/jsm/controls/OrbitControls.js"),
-      "utf8",
-    );
-    expect(orbit).toContain("'../../../build/three.module.js'");
+    const vendorBundle = await readFile(path.join(r.out, "vendor/three/three-bundle.mjs"), "utf8");
+    expect(vendorBundle).toContain("OrbitControls");
+    expect(vendorBundle).toContain("GLTFLoader");
 
     const contract = await readFile(path.join(r.out, "contract.mjs"), "utf8");
     expect(contract).toContain("export const STATIC_SNAPSHOT = true;");
@@ -283,8 +278,7 @@ describe("exportStaticSite", () => {
       for (const rel of [
         "village.mjs",
         "scene3d.mjs",
-        "vendor/three/build/three.core.js",
-        "vendor/three/examples/jsm/loaders/GLTFLoader.js",
+        "vendor/three/three-bundle.mjs",
         "models/prime_unit.glb",
       ]) {
         expect(seen, rel).toContain(`${base}${rel}`);

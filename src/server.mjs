@@ -4,6 +4,7 @@ import http from "node:http";
 import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import {
   ACTIVE_WINDOW_MS,
   MEMORY_MESSAGES,
@@ -127,9 +128,10 @@ const MAX_SSE_CLIENTS = 10;
 const SSE_MIN_GAP_MS = 250;
 const HEARTBEAT_MS = 15_000;
 const SCAN_EVERY_MS = 10_000;
+const IDLE_SCAN_EVERY_MS = 60_000;
 const PRUNE_EVERY_MS = 2_000;
 const DEMO_MESSAGE_EVERY_MS = 6_000;
-const PROFILE_EVERY_MS = 30_000;
+const PROFILE_EVERY_MS = 60_000;
 /** How long an Approve / Block answer stays available to the guarded hook polling for it. */
 const DECISION_TTL_MS = 30 * 60_000;
 const MAX_DECISIONS = 500;
@@ -332,6 +334,7 @@ export function createVillageServer({
       messages,
       seen,
       squadFacts,
+      scanCache: {},
       state: { ...baseState, fleet },
     };
   }
@@ -409,6 +412,16 @@ export function createVillageServer({
   }
 
   let state = composeState();
+  let stateComparable = JSON.stringify({ ...state, updatedAt: 0 });
+  let stateJson = JSON.stringify(state);
+  let stateSse = `event: state\ndata: ${stateJson}\n\n`;
+
+  function setState(next) {
+    state = next;
+    stateComparable = JSON.stringify({ ...next, updatedAt: 0 });
+    stateJson = JSON.stringify(next);
+    stateSse = `event: state\ndata: ${stateJson}\n\n`;
+  }
 
   /**
    * The `/contract.mjs` module: this server's config, its villages and the sample states.
@@ -433,7 +446,7 @@ export function createVillageServer({
   let lastSent = 0;
   let sendTimer = /** @type {NodeJS.Timeout | null} */ (null);
 
-  const snapshot = () => `event: state\ndata: ${JSON.stringify(state)}\n\n`;
+  const snapshot = () => stateSse;
   function flush() {
     lastSent = Date.now();
     sendTimer = null;
@@ -450,13 +463,14 @@ export function createVillageServer({
       entry.state = { ...entry.state, fleet: fleetNowFor(entry) };
     }
     const next = composeState();
-    if (
-      !force &&
-      JSON.stringify({ ...next, updatedAt: 0 }) === JSON.stringify({ ...state, updatedAt: 0 })
-    ) {
+    const nextComp = JSON.stringify({ ...next, updatedAt: 0 });
+    if (!force && nextComp === stateComparable) {
       return;
     }
     state = next;
+    stateComparable = nextComp;
+    stateJson = JSON.stringify(next);
+    stateSse = `event: state\ndata: ${stateJson}\n\n`;
     broadcast();
   }
 
@@ -596,30 +610,50 @@ export function createVillageServer({
     }
   }
 
+  let lastScanAt = 0;
+  let rescanPromise = null;
+
   async function rescan() {
-    await Promise.all(
-      villages.map(async (entry) => {
-        await refreshFleetFactsFor(entry);
-        const nowMs = Date.parse(now());
-        if (!entry.profiledAt || nowMs - entry.profiledAt >= PROFILE_EVERY_MS) {
-          try {
-            const profile = await profileProject(entry.root, entry.baseConfig);
-            entry.profiledAt = nowMs;
-            entry.config = configWithFeatures(entry.baseConfig, profile);
-            entry.state = applyProfile(entry.state, profile, now());
-          } catch {
-            /* keep previous profile */
-          }
-        }
-        try {
-          const result = await scanRepo(entry.root, entry.config);
-          entry.state = applyRepoScan(entry.state, result, now(), entry.config);
-        } catch {
-          /* keep previous scan */
-        }
-      }),
-    );
-    syncState();
+    if (rescanPromise) return rescanPromise;
+    rescanPromise = (async () => {
+      try {
+        await Promise.all(
+          villages.map(async (entry) => {
+            await refreshFleetFactsFor(entry);
+            const nowMs = Date.parse(now());
+            const needProfile =
+              !entry.profiledAt ||
+              (clients.size > 0 && nowMs - entry.profiledAt >= PROFILE_EVERY_MS);
+            if (needProfile) {
+              try {
+                const profile = await profileProject(entry.root, entry.baseConfig);
+                entry.profiledAt = nowMs;
+                entry.config = configWithFeatures(entry.baseConfig, profile);
+                entry.state = applyProfile(entry.state, profile, now());
+              } catch {
+                /* keep previous profile */
+              }
+            }
+            try {
+              const result = await scanRepo(entry.root, entry.config, entry.scanCache);
+              entry.state = applyRepoScan(entry.state, result, now(), entry.config);
+            } catch {
+              /* keep previous scan */
+            }
+          }),
+        );
+        lastScanAt = Date.now();
+        syncState();
+      } finally {
+        rescanPromise = null;
+      }
+    })();
+    return rescanPromise;
+  }
+
+  function scheduledRescan() {
+    if (clients.size === 0 && Date.now() - lastScanAt < IDLE_SCAN_EVERY_MS) return;
+    void rescan();
   }
 
   const tick = () => {
@@ -639,7 +673,24 @@ export function createVillageServer({
 
   const hostOk = (host) => host === `127.0.0.1:${boundPort}` || host === `localhost:${boundPort}`;
 
-  function send(res, code, body = "", headers = {}) {
+  const staticCache = new Map();
+  const acceptsGzip = (req) => /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] ?? ""));
+
+  function send(res, code, body = "", headers = {}, req = null) {
+    if (req && acceptsGzip(req)) {
+      const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+      if (buf.length >= 1024) {
+        const gz = gzipSync(buf, { level: 4 });
+        res.writeHead(code, {
+          ...SECURITY_HEADERS,
+          ...headers,
+          "content-encoding": "gzip",
+          vary: "accept-encoding",
+        });
+        res.end(gz);
+        return;
+      }
+    }
     res.writeHead(code, { ...SECURITY_HEADERS, ...headers });
     res.end(body);
   }
@@ -1226,9 +1277,41 @@ export function createVillageServer({
     res.write(snapshot());
     clients.add(res);
     req.on("close", () => clients.delete(res));
+    if (scan && Date.now() - lastScanAt >= SCAN_EVERY_MS) void rescan();
   }
 
-  async function handleStatic(pathname, res) {
+  async function readCachedAsset(file, transform = null) {
+    const info = await stat(file);
+    const cached = staticCache.get(file);
+    if (cached && cached.mtimeMs === info.mtimeMs) return cached;
+    let raw = await readFile(file);
+    if (transform) raw = Buffer.from(transform(raw.toString("utf8")), "utf8");
+    const gz = raw.length >= 1024 ? gzipSync(raw, { level: 5 }) : null;
+    if (staticCache.size >= 64) {
+      const oldest = staticCache.keys().next().value;
+      staticCache.delete(oldest);
+    }
+    const entry = { mtimeMs: info.mtimeMs, raw, gz };
+    staticCache.set(file, entry);
+    return entry;
+  }
+
+  function sendAsset(res, asset, headers, req) {
+    if (asset.gz && acceptsGzip(req)) {
+      res.writeHead(200, {
+        ...SECURITY_HEADERS,
+        ...headers,
+        "content-encoding": "gzip",
+        vary: "accept-encoding",
+      });
+      res.end(asset.gz);
+      return;
+    }
+    res.writeHead(200, { ...SECURITY_HEADERS, ...headers });
+    res.end(asset.raw);
+  }
+
+  async function handleStatic(pathname, res, req) {
     let rel;
     try {
       rel = decodeURIComponent(pathname);
@@ -1237,20 +1320,50 @@ export function createVillageServer({
     }
     if (rel.includes("\0") || rel.includes("\\")) return send(res, 400);
     if (rel === "/contract.mjs") {
-      return send(res, 200, contractModule(), {
-        "content-type": "text/javascript; charset=utf-8",
-        "cache-control": "no-store",
-      });
+      return send(
+        res,
+        200,
+        contractModule(),
+        {
+          "content-type": "text/javascript; charset=utf-8",
+          "cache-control": "no-store",
+        },
+        req,
+      );
     }
-    if (rel.startsWith(VENDOR_PREFIX)) return serveVendor(rel.slice(VENDOR_PREFIX.length), res);
+    if (rel.startsWith(VENDOR_PREFIX))
+      return serveVendor(rel.slice(VENDOR_PREFIX.length), res, req);
     if (rel === "/") rel = "/index.html";
     if (rel.startsWith("/public/")) rel = rel.slice("/public".length);
     const full = path.resolve(PUBLIC_DIR, "." + rel);
     if (full !== PUBLIC_DIR && !full.startsWith(PUBLIC_DIR + path.sep)) return send(res, 403);
-    return serve(full, res);
+    return serve(full, res, req);
   }
 
-  async function serveVendor(sub, res) {
+  async function serveVendor(sub, res, req) {
+    const bundledDir = path.join(PUBLIC_DIR, "vendor", "three");
+    const bundledPath = path.resolve(bundledDir, sub);
+    const bundledExt = path.extname(sub).toLowerCase();
+    if (
+      bundledPath.startsWith(bundledDir + path.sep) &&
+      (bundledExt === ".mjs" || bundledExt === ".js" || sub === "LICENSE")
+    ) {
+      try {
+        const asset = await readCachedAsset(bundledPath);
+        return sendAsset(
+          res,
+          asset,
+          {
+            "content-type":
+              sub === "LICENSE" ? "text/plain; charset=utf-8" : "text/javascript; charset=utf-8",
+            "cache-control": "public, max-age=86400",
+          },
+          req,
+        );
+      } catch {
+        /* fall through to node_modules/three if installed */
+      }
+    }
     const root = resolveThreeRoot();
     if (!root) return send(res, 404);
     if (!VENDOR_ALLOWED.some((prefix) => sub.startsWith(prefix))) return send(res, 404);
@@ -1258,22 +1371,30 @@ export function createVillageServer({
     const full = path.resolve(root, sub);
     if (!full.startsWith(root + path.sep)) return send(res, 403);
     try {
-      let body = await readFile(full, "utf8");
-      if (sub.startsWith("examples/jsm/")) body = rewriteThreeImports(body, sub);
-      send(res, 200, body, {
-        "content-type": "text/javascript; charset=utf-8",
-        "cache-control": "public, max-age=86400",
-      });
+      const asset = await readCachedAsset(
+        full,
+        sub.startsWith("examples/jsm/") ? (src) => rewriteThreeImports(src, sub) : null,
+      );
+      sendAsset(
+        res,
+        asset,
+        {
+          "content-type": "text/javascript; charset=utf-8",
+          "cache-control": "public, max-age=86400",
+        },
+        req,
+      );
     } catch {
       send(res, 404);
     }
   }
 
-  async function serve(full, res) {
+  async function serve(full, res, req) {
     const type = TYPES[path.extname(full).toLowerCase()];
     if (!type) return send(res, 404);
     try {
-      send(res, 200, await readFile(full), { "content-type": type, "cache-control": "no-store" });
+      const asset = await readCachedAsset(full);
+      sendAsset(res, asset, { "content-type": type, "cache-control": "no-store" }, req);
     } catch {
       send(res, 404);
     }
@@ -1342,7 +1463,7 @@ export function createVillageServer({
         }),
       );
     }
-    state = composeState();
+    setState(composeState());
   }
 
   const server = http.createServer((req, res) => {
@@ -1355,7 +1476,7 @@ export function createVillageServer({
     if (pathname === "/control/decision") return handleControlDecision(req, res, url);
     if (pathname === "/control/prompt") return handleControlPrompt(req, res);
     if (req.method !== "GET") return send(res, 405, "", { allow: "GET" });
-    if (pathname === "/state") return send(res, 200, JSON.stringify(state), JSON_HEADERS);
+    if (pathname === "/state") return send(res, 200, stateJson, JSON_HEADERS, req);
     if (pathname === "/projects") {
       return send(
         res,
@@ -1370,10 +1491,11 @@ export function createVillageServer({
           })),
         }),
         JSON_HEADERS,
+        req,
       );
     }
     if (pathname === "/stream") return handleStream(req, res);
-    handleStatic(pathname, res).catch(() => send(res, 500));
+    handleStatic(pathname, res, req).catch(() => send(res, 500));
   });
 
   return {
@@ -1436,7 +1558,7 @@ export function createVillageServer({
           );
           timers.push(setInterval(tick, PRUNE_EVERY_MS));
           if (scan) {
-            timers.push(setInterval(rescan, SCAN_EVERY_MS));
+            timers.push(setInterval(scheduledRescan, SCAN_EVERY_MS));
             await Promise.all([regTask, rescan()]);
           } else {
             await Promise.all([
@@ -1477,6 +1599,7 @@ export function createVillageServer({
       if (sendTimer) clearTimeout(sendTimer);
       for (const c of clients) c.end();
       clients.clear();
+      staticCache.clear();
       if (register || process.env.AVW_REGISTER === "1") {
         await unregisterInstance(boundPort);
       }

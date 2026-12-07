@@ -294,34 +294,67 @@ async function detectActiveBuildings(repoRoot, statusOut, buildings) {
   return [...active];
 }
 
+async function tasksSignature(repoRoot, tasksFile) {
+  const candidates = [tasksFile];
+  if (tasksFile === DEFAULT_CONFIG.tasksFile) candidates.push("TASKS.md");
+  for (const f of CHECKLIST_FILES) {
+    if (!candidates.includes(f)) candidates.push(f);
+  }
+  const parts = await Promise.all(
+    candidates.map(async (f) => {
+      try {
+        const st = await stat(path.join(repoRoot, f));
+        return `${f}:${st.mtimeMs}:${st.size}`;
+      } catch {
+        return `${f}:-`;
+      }
+    }),
+  );
+  return parts.join("|");
+}
+
 /**
  * Scan tasks file, git status/history, and active modified files in `repoRoot`. Task counts come
  * from the tasks file's table; without one, from a Markdown checklist (`taskSource` says which).
  */
-export async function scanRepo(repoRoot, config = DEFAULT_CONFIG) {
+export async function scanRepo(repoRoot, config = DEFAULT_CONFIG, cache = null) {
   const tasksFile = config?.tasksFile ?? DEFAULT_CONFIG.tasksFile;
   const sigs = config?.commitSignatures ?? DEFAULT_COMMIT_SIGNATURES;
-  const md = await readTasksText(repoRoot, tasksFile);
-  let tasks = parseTasks(md.text, config);
-  /** @type {{ kind: "table" | "checklist", file: string } | null} */
-  let taskSource = countTasks(tasks) > 0 && md.file ? { kind: "table", file: md.file } : null;
-  if (!taskSource) {
-    const listed = await checklistTasks(repoRoot, md, config);
-    if (listed) {
-      tasks = listed.counts;
-      taskSource = { kind: "checklist", file: listed.file };
+  let tasks;
+  let taskSource = null;
+  const sigKey = cache ? `${tasksFile}|${await tasksSignature(repoRoot, tasksFile)}` : null;
+  if (cache && cache.tasksSig === sigKey && cache.tasks) {
+    tasks = cache.tasks;
+    taskSource = cache.taskSource;
+  } else {
+    const md = await readTasksText(repoRoot, tasksFile);
+    tasks = parseTasks(md.text, config);
+    taskSource = countTasks(tasks) > 0 && md.file ? { kind: "table", file: md.file } : null;
+    if (!taskSource) {
+      const listed = await checklistTasks(repoRoot, md, config);
+      if (listed) {
+        tasks = listed.counts;
+        taskSource = { kind: "checklist", file: listed.file };
+      }
+    }
+    if (cache) {
+      cache.tasksSig = sigKey;
+      cache.tasks = tasks;
+      cache.taskSource = taskSource;
     }
   }
 
-  const [branchOut, countOut, logOut, sigOut, statusOut] = await Promise.all([
+  const [branchOut, logOut, statusOut] = await Promise.all([
     git(repoRoot, ["rev-parse", "--abbrev-ref", "HEAD"]),
-    git(repoRoot, ["rev-list", "--left-right", "--count", "HEAD...@{u}"]),
-    git(repoRoot, ["log", "-20", "--format=%h%x09%s"]),
-    git(repoRoot, ["log", "-20", "--format=%cI%x09%s"]),
+    git(repoRoot, ["log", "-20", "--format=%h%x09%cI%x09%s"]),
     git(repoRoot, ["status", "--porcelain"]),
   ]);
 
   const branch = branchOut ? branchOut.trim() || null : null;
+  const countOut =
+    branch && branch !== "HEAD"
+      ? await git(repoRoot, ["rev-list", "--left-right", "--count", "HEAD...@{u}"])
+      : null;
   let ahead = 0;
   let behind = 0;
   const cm = countOut ? /^(\d+)\s+(\d+)/.exec(countOut.trim()) : null;
@@ -329,13 +362,28 @@ export async function scanRepo(repoRoot, config = DEFAULT_CONFIG) {
     ahead = Number(cm[1]);
     behind = Number(cm[2]);
   }
-  const recent = logOut ? parseGitLog(logOut, sigs) : [];
-  const sigLines = sigOut ? sigOut.split(/\r?\n/) : [];
+  const recent = [];
+  const sigLines = [];
+  if (logOut) {
+    for (const line of logOut.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const firstTab = line.indexOf("\t");
+      if (firstTab < 0) continue;
+      const secondTab = line.indexOf("\t", firstTab + 1);
+      if (secondTab < 0) continue;
+      const hash = line.slice(0, firstTab).trim();
+      const committedAt = line.slice(firstTab + 1, secondTab).trim();
+      const subject = line.slice(secondTab + 1).trim();
+      const hit = sigs.find((s) => sigPatterns(s).some((p) => subject.includes(p)));
+      recent.push({ hash, subject, by: hit ? hit.id : "other" });
+      sigLines.push({ committedAt, subject });
+    }
+  }
   const newestBySignature = {};
   for (const s of sigs) {
     if (!s.villager) continue;
-    const match = sigLines.find((l) => sigPatterns(s).some((p) => l.includes(p)));
-    newestBySignature[s.id] = match ? match.split("\t")[0] : null;
+    const match = sigLines.find((l) => sigPatterns(s).some((p) => l.subject.includes(p)));
+    newestBySignature[s.id] = match ? match.committedAt : null;
   }
   const activeBuildings = await detectActiveBuildings(
     repoRoot,

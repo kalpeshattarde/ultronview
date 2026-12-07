@@ -280,6 +280,14 @@ describe("ultronview with no command", () => {
   it("watches the current folder on the next free port and opens the browser", () => {
     expect(defaultServeArgs([], {})).toEqual(["--project", ".", "--port", "auto", "--open"]);
     expect(defaultServeArgs(["--no-open"], {})).toEqual(["--project", ".", "--port", "auto"]);
+    expect(defaultServeArgs(["--lite"], {})).toEqual([
+      "--project",
+      ".",
+      "--lite",
+      "--port",
+      "auto",
+      "--open",
+    ]);
     expect(defaultServeArgs(["--project", "../x", "--port", "5000"], {})).toEqual([
       "--project",
       "../x",

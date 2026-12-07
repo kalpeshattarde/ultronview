@@ -27,6 +27,7 @@ import {
   commitByLabel,
   conflictPairs,
   controlView,
+  defaultQuality,
   formatAgo,
   formatTokens,
   formatUsd,
@@ -34,7 +35,16 @@ import {
   heatLevel,
   heatPulse,
   mergeSessions,
+  nextQuality,
+  nextQualityMode,
+  normalizeQuality,
+  normalizeQualityMode,
+  QUALITY_MODES,
+  QUALITY_PRESETS,
+  QUALITY_SETTINGS,
+  qualityView,
   resolveBotKey,
+  resolveSceneSettings,
   showcaseNote,
   sessionOfId,
   usageLine,
@@ -789,5 +799,77 @@ describe("combined view, robot keys, conflict beams and heat rings", () => {
     expect(heatPulse("alert", 0)).toBeCloseTo(1);
     expect(heatPulse("alert", 0.25)).toBeCloseTo(0.3);
     expect(heatPulse("alert", 0.25, true)).toBe(1);
+  });
+
+  it("normalizes, cycles, describes, and picks default 3D quality tiers", () => {
+    expect(QUALITY_MODES).toEqual(["low", "medium", "high"]);
+    expect(normalizeQuality("low")).toBe("low");
+    expect(normalizeQuality("medium")).toBe("medium");
+    expect(normalizeQuality(" balanced ")).toBe("medium");
+    expect(normalizeQuality("HIGH")).toBe("high");
+    expect(normalizeQuality("ultra")).toBeNull();
+    expect(normalizeQuality(null)).toBeNull();
+
+    expect(nextQuality("low")).toBe("medium");
+    expect(nextQuality("medium")).toBe("high");
+    expect(nextQuality("high")).toBe("low");
+    expect(nextQuality("balanced")).toBe("high");
+
+    expect(qualityView("low").label).toBe("Low");
+    expect(qualityView("medium").label).toBe("Balanced");
+    expect(qualityView("high").label).toBe("High");
+    expect(qualityView("medium").note).toContain("Prime bots");
+
+    expect(defaultQuality({ hardwareConcurrency: 8, deviceMemory: 16 })).toBe("high");
+    expect(defaultQuality({ param: "low", hardwareConcurrency: 16 })).toBe("low");
+    expect(defaultQuality({ param: "balanced", hardwareConcurrency: 16 })).toBe("medium");
+    expect(defaultQuality({ param: "high", lite: true, deviceMemory: 2 })).toBe("high");
+    expect(defaultQuality({ lite: true })).toBe("low");
+    expect(defaultQuality({ stored: "medium", hardwareConcurrency: 16 })).toBe("medium");
+    expect(defaultQuality({ stored: "low", hardwareConcurrency: 16 })).toBe("low");
+    expect(defaultQuality({ reducedMotion: true, hardwareConcurrency: 16 })).toBe("low");
+    expect(defaultQuality({ hardwareConcurrency: 2, deviceMemory: 16 })).toBe("low");
+    expect(defaultQuality({ hardwareConcurrency: 4, deviceMemory: 16 })).toBe("medium");
+    expect(defaultQuality({ hardwareConcurrency: 8, deviceMemory: 4 })).toBe("low");
+  });
+
+  it("supports Auto preset, cycling, custom overrides, and scene settings resolution", () => {
+    expect(QUALITY_PRESETS).toEqual(["auto", "low", "medium", "high"]);
+    expect(QUALITY_SETTINGS.high.botStyle).toBe("prime");
+    expect(QUALITY_SETTINGS.low.botStyle).toBe("classic");
+    expect(normalizeQualityMode(" auto ")).toBe("auto");
+    expect(normalizeQualityMode("balanced")).toBe("medium");
+    expect(normalizeQualityMode("invalid")).toBeNull();
+
+    expect(nextQualityMode("auto")).toBe("low");
+    expect(nextQualityMode("low")).toBe("medium");
+    expect(nextQualityMode("medium")).toBe("high");
+    expect(nextQualityMode("high")).toBe("auto");
+
+    expect(qualityView("auto", "medium").shortLabel).toBe("Auto (Balanced)");
+    expect(qualityView("auto", "high", true).shortLabel).toBe("Custom");
+    expect(qualityView("high", "high", true).shortLabel).toBe("Custom");
+
+    const baseHigh = resolveSceneSettings({ mode: "high" });
+    expect(baseHigh.custom).toBe(false);
+    expect(baseHigh.bloom).toBe(true);
+    expect(baseHigh.fpsLimit).toBe(60);
+
+    const tweaked = resolveSceneSettings({
+      mode: "high",
+      overrides: { bloom: false, botStyle: "classic", fpsLimit: 30, reduceMotion: true },
+    });
+    expect(tweaked.custom).toBe(true);
+    expect(tweaked.tier).toBe("high");
+    expect(tweaked.bloom).toBe(false);
+    expect(tweaked.botStyle).toBe("classic");
+    expect(tweaked.fpsLimit).toBe(30);
+    expect(tweaked.reduceMotion).toBe(true);
+
+    const autoBalanced = resolveSceneSettings({ mode: "auto", tier: "medium" });
+    expect(autoBalanced.custom).toBe(false);
+    expect(autoBalanced.botStyle).toBe("prime");
+    expect(autoBalanced.shadows).toBe(true);
+    expect(autoBalanced.bloom).toBe(false);
   });
 });

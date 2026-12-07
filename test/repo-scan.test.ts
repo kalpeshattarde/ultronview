@@ -263,4 +263,19 @@ describe("scanRepo task sources", () => {
     expect(res.taskSource).toBeNull();
     expect(countTasks(res.tasks)).toBe(0);
   });
+
+  it("reuses cached task counts when unchanged and refreshes when files update", async () => {
+    const dir = await tmp();
+    const tasksFile = path.join(dir, "TASKS.md");
+    await writeFile(tasksFile, "- [ ] API-1 pending\n");
+    const cache = {};
+    const first = await scanRepo(dir, CHECK_CONFIG, cache);
+    expect(first.tasks.api.todo).toBe(1);
+    const second = await scanRepo(dir, CHECK_CONFIG, cache);
+    expect(second.tasks).toBe(first.tasks);
+    await new Promise((r) => setTimeout(r, 30));
+    await writeFile(tasksFile, "- [x] API-1 done\n");
+    const third = await scanRepo(dir, CHECK_CONFIG, cache);
+    expect(third.tasks.api).toEqual({ ...zero, done: 1 });
+  });
 });
