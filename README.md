@@ -6,7 +6,7 @@ Watch your AI coding agents build your project in a local 3D village, then share
 
 UltronView turns a repository into an island village. Each building is an area of your code: its level tracks finished tasks, folder size adds floors and machinery, and checks light up at the Proving Ground. Every agent session is a robot. Claude Code, ChatGPT/Codex, Gemini, Antigravity, Cursor, Copilot, Aider and local LLMs such as Ollama all appear as robots that walk to the building they work on, weld, scan and draft. A robot flies next door when its agent touches a neighbour project. You get a **Realistic 3D** Three.js village with a **Classic 2D** fallback, an **Agents** org chart with a live communication graph, and a **Fleet** view.
 
-It is built for solo developers. It runs on your own computer (`127.0.0.1` only), needs Node.js 22+, and has no accounts, no telemetry and no external network requests. Three.js ships with it.
+It is built for solo developers. It runs on your own computer (`127.0.0.1` only), needs Node.js 22+, and has no accounts, no telemetry and no external network requests. It installs no other npm packages: a prebuilt three.js bundle ships inside it.
 
 ---
 
@@ -20,6 +20,7 @@ npx ultronview export --out dist    # a static 3D showcase for GitHub Pages, Ver
 
 - **`demo`** plays a scripted session: an edit conflict, a costly retry loop and the circuit breaker that stops it.
 - **The bare command** serves the current folder on the next free port and opens your browser; `--no-open` keeps the browser closed.
+- **`--lite`** (on `demo`, `serve` or the bare command) opens the lightweight Classic 2D view at Low quality, for older laptops and computers without a graphics card.
 - **`export`** writes a folder any static host can serve as it is.
 
 **Keep the window open:** the village runs only while its command does. If your browser says **127.0.0.1 refused to connect**, UltronView is not running on that computer; see [Troubleshooting](USER-GUIDE.md#8-troubleshooting).
@@ -48,7 +49,7 @@ The export scans the project the way the live village does and takes one snapsho
 
 **What it writes:**
 - The village page and the Prime unit model.
-- The three.js modules the page uses (`vendor/three/`, with three.js's MIT license).
+- The prebuilt three.js bundle the page uses (`vendor/three/three-bundle.mjs`, with three.js's MIT license).
 - `contract.mjs` and `state.json`.
 - `.nojekyll`, so GitHub Pages serves the folder as it is.
 
@@ -208,7 +209,13 @@ blender -b --factory-startup -P tools/blender/build_prime_unit.py -- --reset --w
 - **Zoom, pan, rotate and quality:**
   - Scroll to zoom toward the cursor, drag to orbit or pan, and double-click to fly closer.
   - `+`, `-` and `0` zoom; `R` rotates 90°.
-  - **Quality: High / Low** (`?quality=low`) changes bloom and shadow detail.
+  - **3D quality:** the **Quality** button on the map cycles **Auto**, **Low**, **Balanced** and **High** (`?quality=auto`, `low`, `balanced` or `high`):
+    - **Low:** the classic robots, no shadows or bloom, 30 FPS cap, 1x sharpness. Best for integrated graphics.
+    - **Balanced:** Prime units and soft shadows, no bloom, 30 FPS cap.
+    - **High:** Prime units, bloom, particles and 2048 px shadows at 60 FPS.
+    - **Auto** (the default) picks a tier from your hardware (CPU cores, memory, reduced motion, software WebGL) and steps down when frames run slow.
+  - **View options** also sets the robot style, the frame-rate cap, shadows, bloom, particles, agent links and **Reduce motion** one at a time. This browser remembers your choice.
+  - **Lite mode** (`--lite`, or `?lite=1`) starts in Classic 2D at Low quality.
 - **Day / Night and Full screen:**
   - **Night mode** (`?theme=night`) lights windows and lanterns.
   - **Full screen** (`F`) shows only the map with a compact HUD.
@@ -437,10 +444,12 @@ From your agents to your own computer (`127.0.0.1`), only minimal metadata trave
 git clone https://github.com/kalpeshattarde/ultronview.git
 cd ultronview
 npm install
-npm test                 # Vitest: 30 files, 451 tests
+npm test                 # Vitest: 30 files, 454 tests
 npm run format:check     # Prettier
 node bin/avw.mjs demo    # run the CLI from the clone
 ```
+
+`public/vendor/three/three-bundle.mjs` is a prebuilt, tree-shaken bundle of the three.js APIs `public/scene3d.mjs` imports. After `scene3d.mjs` starts using a three.js API the bundle lacks, rebuild it with `npm run build:vendor` (`scripts/build-three.mjs`, with rolldown) and commit the result.
 
 The Blender model has its own pure-Python tests, which need no Blender:
 
@@ -474,4 +483,4 @@ python3 -m unittest discover -s tools/blender/tests
 
 MIT License. Copyright (c) 2026 kalpeshattarde. See [LICENSE](LICENSE).
 
-Inspired by `paulrobello/claude-office` (MIT); original code and art. Subagent role ideas adapted from the open-source template directory at `aitmpl.com`. Three.js (MIT) ships with UltronView and with every export.
+Inspired by `paulrobello/claude-office` (MIT); original code and art. Subagent role ideas adapted from the open-source template directory at `aitmpl.com`. Three.js (MIT) ships with UltronView, as a prebuilt bundle, and with every export.

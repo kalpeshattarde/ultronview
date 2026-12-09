@@ -1,6 +1,8 @@
 # Validation & Test Report (`VALIDATION-REPORT.md`)
 
-> Last verified on 2026-12-06 on `main` (working tree) after opt-in project hooks for Claude Code, Cursor, Antigravity and Codex.
+> Last verified on 2026-12-09 on `main` (working tree, `[claude-code]`) after `f1b5ee3`: 3D quality presets, lite mode and the prebuilt three.js bundle. Only the automated checks in section 1 were rerun; section 2 lists earlier browser checks.
+>
+> Before that, verified on 2026-12-06 after opt-in project hooks for Claude Code, Cursor, Antigravity and Codex.
 >
 > Before that, verified on 2026-12-05 after the UltronView conversion: the `ultronview` npm package (MIT), `ultronview export` and the read-only showcase page.
 >
@@ -13,10 +15,10 @@
 | Check | Command | Latest Observed Result |
 | :--- | :--- | :--- |
 | **Prettier Style Check** | `npm run format:check` | `All matched files use Prettier code style!` |
-| **Vitest Full Suite** | `npm test` (`vitest run`) | `30 passed (30)` test files, `450 passed \| 1 skipped (451)` tests. The skipped one is the POSIX-only "finds a real executable file on PATH", on Windows |
-| **npm Package** | `npm pack --dry-run` | `ultronview-0.1.0.tgz`: `52` files, `912.3 kB` packed, `2.1 MB` unpacked. `LICENSE` is packed; README images, the SVGs and `village-preview.html` are not |
+| **Vitest Full Suite** | `npm test` (`vitest run`) | `30 passed (30)` test files, `453 passed \| 1 skipped (454)` tests. The skipped one is the POSIX-only "finds a real executable file on PATH", on Windows |
+| **npm Package** | `npm pack --dry-run` | `ultronview-0.1.0.tgz`: `54` files, `1.1 MB` packed, `3.0 MB` unpacked (the prebuilt three.js bundle is packed). `LICENSE` is packed; README images, the SVGs and `village-preview.html` are not |
 
-### Automated Suite Breakdown (30 Files / 451 Tests)
+### Automated Suite Breakdown (30 Files / 454 Tests)
 - `test/agents.test.ts` (6 tests) — Org hierarchy (`buildOrg`), subagent job titles (`orgTitle`), agent comms links, row wrapping (`splitRows`, `layoutOrg` with a box), spine edge routing (`orgEdgePath`), card-edge clipping (`clipToCard`) and fit scale (`chartScale`)
 - `test/board.test.ts` (15 tests) — Message validation, secret filtering (`looksLikeSecret`), JSONL storage, coverage reads
 - `test/cli-serve.test.ts` (10 tests) — Real CLI spawn (`serve --demo`), repo task/git scanning, hooks install/remove, invalid config exits, starting through npm-style links (a linked package folder and the global `avw` link), bare `ultronview` watching the current folder on the next free port (writing no hook files, printing the `hooks install` tip), `--version` and help with no license step, `prompt --global` / `--npx`, and `quickstart` (config, guard + usage hooks, village and proxy; an existing config left alone)
@@ -41,8 +43,8 @@
 - `test/prime-model.test.ts` (11 tests) — Prime unit helpers and the committed `.glb`: rig joints, mesh names, triangle budget, height and materials
 - `test/project-profile.test.ts` (4 tests) — 10-domain detection & feature folder growth rules
 - `test/proxy.test.ts` (17 tests) — Anthropic and OpenAI usage parsing (JSON and SSE), byte-for-byte passthrough, session and daily budgets (`429`), runaway calls-per-minute kill switch, paused sessions, localhost only
-- `test/render-model.test.ts` (34 tests) — Topics, tool labels, status badges, building levels, token burn formatting, heat-ring levels, burn pill, alert banner, per-agent controls, the combined multi-village view, robot keys, conflict beams, and the showcase's connection labels and read-only note
-- `test/repo-scan.test.ts` (10 tests) — Markdown `TASKS.md` table parsing, Markdown checklists (`[x]`, `[ ]`, `[/]`, `[~]` by task prefix, heading or in turn; fenced code skipped; `TODO.md` and `README.md` fallbacks; a table wins) with `taskSource`, and git metadata scanning
+- `test/render-model.test.ts` (36 tests) — The 3D quality presets (normalise, cycle Auto → Low → Balanced → High, describe, pick a default tier from hardware hints, custom overrides and `resolveSceneSettings`); Topics, tool labels, status badges, building levels, token burn formatting, heat-ring levels, burn pill, alert banner, per-agent controls, the combined multi-village view, robot keys, conflict beams, and the showcase's connection labels and read-only note
+- `test/repo-scan.test.ts` (11 tests) — Cached task counts reused until a tasks file changes; Markdown `TASKS.md` table parsing, Markdown checklists (`[x]`, `[ ]`, `[/]`, `[~]` by task prefix, heading or in turn; fenced code skipped; `TODO.md` and `README.md` fallbacks; a table wins) with `taskSource`, and git metadata scanning
 - `test/scene.test.ts` (3 tests) — 2D layout projections & robot renderer contract checks
 - `test/scene3d-model.test.ts` (16 tests) — 3D world placement, footprints, `extraFloors`, camera coordinates, walk vs jet-hop trips, flight poses, emotes and action clips (celebrate, wave, transmit, spawn, power-up, head look)
 - `test/server.test.ts` (14 tests) — HTTP `127.0.0.1` security guards (`421`, `415`, `413`, `400`, `405`), `/stream` SSE, vendored `/vendor/three` imports rewritten to relative URLs (static, side-effect and dynamic) & path traversal blocking, the Prime unit model served as binary glTF, and `snapshot()` (no port, a static contract, the demo's first seconds)

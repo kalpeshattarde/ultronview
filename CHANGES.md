@@ -4,6 +4,20 @@ Chronological record of work across both **Claude Code (`[claude-code]`)** and *
 
 ---
 
+## Docs Synced with `f1b5ee3`; Claude Guide and Launch Videos (`[claude-code]`, 2026-12-09)
+- **Docs sync (the guide's P1 item):** README, USER-GUIDE, CONTEXT, MEMORY, AGENTS, SKILL, APP-FLOWS, AGENT-SETUP, PROMPT-GUIDE, PROMPTS and VALIDATION-REPORT now describe the quality presets, `--lite`, the prebuilt three.js bundle and `npm run build:vendor`, and give the current test count. The USER-GUIDE gains a "3D village is slow" troubleshooting entry, and MEMORY a note on bundle drift.
+- **Claude guide:** `CLAUDE.md` (imports `AGENTS.md`) and `Content/CLAUDE-ENHANCEMENT-GUIDE.md` (session checklist, boundaries, ranked backlog, workflow, prompts, definition of done), committed in `b654a62` with the three 47-second launch videos in `Content/` (16:9, 4:5, 9:16; listed in `Content/README.md`).
+- **Tests:** 30 Vitest files, 454 tests (453 pass, 1 skipped on Windows); `npm run format:check` clean. Docs only: no code changed.
+
+## 3D Quality Presets, Lite Mode and a Prebuilt three.js Bundle (`f1b5ee3`, 2026-12-07)
+- **Quality presets:** a **Quality** button on the map cycles **Auto**, **Low**, **Balanced** and **High** (`?quality=`; `QUALITY_SETTINGS`, `resolveSceneSettings`, `qualityView` and `defaultQuality` in `public/render-model.mjs`). Low uses the classic robots without shadows or bloom at 30 FPS; Balanced has Prime units and soft shadows at 30 FPS; High adds bloom, particles and 2048 px shadows at 60 FPS. Auto picks a tier from CPU cores, memory and reduced motion, starts at Low on software WebGL, and steps down after 30 frames slower than 45 ms.
+- **View options:** robot style, frame-rate cap, shadows, bloom, particles, agent links and **Reduce motion** can each be set; the choices persist in `localStorage` (`avw-quality`, `avw-3d-prefs`), and the Quality button reads **Custom** until a preset is picked again.
+- **Lite mode:** `--lite` on `serve`, `demo` and the bare command opens `/?lite=1`: Classic 2D at Low quality, for low-spec hardware.
+- **three.js bundle:** `public/scene3d.mjs` imports `public/vendor/three/three-bundle.mjs`, a tree-shaken bundle built by `npm run build:vendor` (`scripts/build-three.mjs`, rolldown) and committed with three's `LICENSE`. `three` became a dev dependency, so the package has no runtime npm dependencies. The server serves the bundle folder first and falls back to `node_modules/three` only for a missing module; `ultronview export` copies the bundle and its license.
+- **Server:** gzip for responses of 1 KB or more, an in-memory static cache (64 files, keyed by modified time), the state's JSON and SSE frame built once per change, one rescan at a time, scans every 60 s while no page is open, profiling only while a page is open, and task counts reused until a tasks file changes (`scanRepo(root, config, cache)`). Git history comes from one `git log` call, and the upstream count is skipped on a detached HEAD.
+- **CLI:** `bin/avw.mjs` loads command modules on first use, so it starts faster.
+- **Tests:** 30 files, 454 tests (453 pass, 1 skipped on Windows): quality presets in `test/render-model.test.ts`, the scan cache in `test/repo-scan.test.ts`.
+
 ## Project Page on akceleratehq.com; GitHub Pages Workflow Removed (`[claude-code]`, 2026-12-06)
 - **Project page:** `https://www.akceleratehq.com/ultronview` (the 25-second video, the `npx ultronview` commands and a FAQ) is the public page. The README links it instead of `kalpeshattarde.github.io/ultronview`, which never went live.
 - **Live demo:** `https://www.akceleratehq.com/ultronview/demo`, hosted by the website (`akceleratehq-website-main`, commit `a850f00`): a static export of `ultronview@0.1.0` (tag `v0.1.0`, `export --project examples --demo`), read-only and `noindex`, also embedded on the project page. The README links it. Use the address without a trailing slash.

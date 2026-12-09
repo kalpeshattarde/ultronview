@@ -10,7 +10,7 @@ UltronView watches **all** AI coding assistants simultaneously—via opt-in proj
 | :--- | :--- | :--- |
 | **Global install** (recommended for hooks) | `npm install -g ultronview` → `ultronview` | Persistent `ultronview` and short `avw` commands on `PATH`; hooks keep a stable path |
 | **npx** (no install) | `npx ultronview` | Fine for `demo`, `serve`, `ensure`, `emit` and `export`. Hooks installed this way point into npx's cache, which npm may clear, so the CLI warns |
-| **Local clone** (developing UltronView) | `node /path/to/ultronview/bin/avw.mjs` | Uses vendored `three` (`node_modules/three`) directly |
+| **Local clone** (developing UltronView) | `node /path/to/ultronview/bin/avw.mjs` | Uses the prebuilt three.js bundle in `public/vendor/three/`; `npm install` is only needed for tests and `npm run build:vendor` |
 
 ---
 

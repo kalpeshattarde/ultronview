@@ -11,7 +11,7 @@
 ## 1. Ground Rules
 
 1. **Verify Before Declaring Done:**
-   - After every milestone, run `npm run format`, `npm run format:check` and `npm test` (from PowerShell on Windows) until all pass: 30 Vitest files, 451 tests.
+   - After every milestone, run `npm run format`, `npm run format:check` and `npm test` (from PowerShell on Windows) until all pass: 30 Vitest files, 454 tests (1 skipped on Windows).
    - Always run `npm run format:check` and `npm test` before committing or reporting completion.
    - When you touch `tools/blender/`, also run `python3 -m unittest discover -s tools/blender/tests`.
 2. **Localhost & Security Boundaries (`src/server.mjs`, `src/hook.mjs`, `src/proxy.mjs`, `src/board.mjs`, `src/prompt-dispatch.mjs`, `src/steer.mjs`, `src/export.mjs`):**
@@ -50,7 +50,7 @@
    - Use `hsl()` CSS variables and no external CDNs (`public/village.css`, `examples/village-preview.html`).
    - **Relative URLs only:**
      - Every URL the page asks for is relative: `./state`, `./stream`, `./control/*`, `./contract.mjs`, `./vendor/three/...` and `./models/...`. Exports then work under a sub-path such as `https://<user>.github.io/<repo>/`.
-     - Import three.js with static `import ... from "./vendor/three/<path>"` lines (or a literal `import("...")`), so the exporter finds them.
+     - Import three.js with static `import ... from "./vendor/three/<path>"` lines (or a literal `import("...")`), so the exporter finds them. `public/scene3d.mjs` imports the prebuilt `./vendor/three/three-bundle.mjs`; when it needs a three.js API the bundle lacks, run `npm run build:vendor` and commit the new bundle.
      - `test/export.test.ts` checks both.
    - **Showcase mode:** when `contract.mjs` says `STATIC_SNAPSHOT`, the page reads `./state.json` once and stays read-only. It never opens the stream or sends a control, and hides the Command Composer.
 4. **Pure Model / Renderer Separation:**
@@ -95,11 +95,12 @@
 
 | Command | Purpose |
 | :--- | :--- |
-| `npm test` | Run all 30 Vitest suites (451 tests across Node and CLI end-to-end) |
+| `npm test` | Run all 30 Vitest suites (454 tests across Node and CLI end-to-end) |
 | `npm run format` | Format JS, MJS, TS, CSS, HTML, and JSON files with Prettier |
 | `npm run format:check` | Verify Prettier code formatting across matched files |
+| `npm run build:vendor` | Rebuild `public/vendor/three/three-bundle.mjs`, the tree-shaken three.js bundle `public/scene3d.mjs` imports (`scripts/build-three.mjs`, rolldown) |
 | `npm run demo` | Serve the current repo in demo mode (`node bin/avw.mjs serve --demo`) |
-| `node bin/avw.mjs` | Watch the current folder (`serve --project . --port auto --open`) |
+| `node bin/avw.mjs` | Watch the current folder (`serve --project . --port auto --open`); `--lite` opens Classic 2D at Low quality |
 | `node bin/avw.mjs demo` | The 20-second demo loop: edit conflict, costly retry loop, circuit breaker |
 | `node bin/avw.mjs export --project examples --demo --out <dir>` | Static 3D showcase: page, the three.js it needs, `contract.mjs` (`STATIC_SNAPSHOT`) and a sanitised `state.json` |
 | `node bin/avw.mjs quickstart --dir ../my-app` | Config, guard + usage hooks, village, usage proxy and browser in one step |
@@ -110,7 +111,7 @@
 | `node bin/avw.mjs prompt --project . --npx` | Print copy-paste agent auto-start prompts (`--global` for an installed `ultronview`) |
 | `node bin/avw.mjs hooks install --project . --guard --read-usage` | Opt-in: hold tool calls for Approve/Block and count transcript token usage (plain `hooks install` also delivers Command Composer notes) |
 | `node bin/avw.mjs proxy --project . --budget 5 --max-rpm 60` | Opt-in `127.0.0.1:4320` usage proxy with budgets and a runaway kill switch |
-| `npm pack --dry-run` | Check the npm tarball (`ultronview`, MIT `LICENSE`, about 52 files) |
+| `npm pack --dry-run` | Check the npm tarball (`ultronview`, MIT `LICENSE`, about 54 files) |
 | `blender -b --factory-startup -P tools/blender/build_prime_unit.py -- --reset --web-glb public/models/prime_unit.glb` | Rebuild the Prime unit model the 3D village loads (Blender 3.6 to 4.x) |
 | `python3 -m unittest discover -s tools/blender/tests` | Pure-Python tests for the Blender model and its web export (no Blender needed) |
 
@@ -122,7 +123,9 @@
 | :--- | :--- |
 | `bin/avw.mjs` | Unified CLI entry point (`ultronview`, and the short `avw`) |
 | `src/` | Node 22+ HTTP/SSE server, config validator, privacy hook, repo scanner (task tables and Markdown checklists), fleet board, instance registry, model pricing, opt-in usage proxy, Command Composer dispatch (`prompt-dispatch.mjs`), signed steering notes and the config folder (`steer.mjs`), and the static showcase exporter (`export.mjs`) |
-| `public/` | Browser frontend: Realistic 3D Three.js scene (`scene3d.mjs`) with a 360° street-level view (`pano-hud.mjs`), growing village boards (`layout.mjs`), neighbour-village flights (`flight-model.mjs`), Classic 2D fallback (`scene.mjs`), Command Composer (`composer.mjs`), Agents org graph (`agents-view.mjs`), Fleet canvas (`fleet-scene.mjs`); the same files make an exported showcase |
+| `public/` | Browser frontend: Realistic 3D Three.js scene (`scene3d.mjs`, on the prebuilt `vendor/three/three-bundle.mjs`, with Auto/Low/Balanced/High quality and `?lite=1`) with a 360° street-level view (`pano-hud.mjs`), growing village boards (`layout.mjs`), neighbour-village flights (`flight-model.mjs`), Classic 2D fallback (`scene.mjs`), Command Composer (`composer.mjs`), Agents org graph (`agents-view.mjs`), Fleet canvas (`fleet-scene.mjs`); the same files make an exported showcase |
 | `examples/` | Standalone zero-server `village-preview.html`, day/night SVGs, and sample `agents-village.config.json` |
+| `scripts/` | `build-three.mjs`, which builds the three.js bundle (`npm run build:vendor`) |
+| `Content/` | Launch videos, brand files and the Claude enhancement guide (not packed to npm) |
 | `tools/blender/` | Procedural Blender (bpy) build of the Prime unit and its light `.glb` export for the 3D village |
-| `test/` | 30 Vitest integration and unit test files |
+| `test/` | 30 Vitest integration and unit test files (454 tests) |

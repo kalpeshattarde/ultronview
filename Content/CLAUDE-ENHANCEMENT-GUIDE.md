@@ -47,7 +47,9 @@ A short version of `AGENTS.md`. Read the full rules there.
 
 Each item gives the reason, the files, the approach, and when it counts as done. Do them in order unless the owner names another one. Do one item per commit.
 
-### P1: Bring the Docs Up to Date with `f1b5ee3`
+### Done: Bring the Docs Up to Date with `f1b5ee3` (2026-12-09)
+
+Done on 2026-12-09 `[claude-code]` (see `CHANGES.md`). Kept here so the list of what changed stays findable.
 
 **Why.** The 3D quality and lite-mode commit changed how the page loads three.js and added CLI flags. Most docs still describe the state before it.
 

@@ -45,4 +45,5 @@ Append these query flags to `http://127.0.0.1:4319`:
 - `?render=2d` — Classic Canvas 2D mode
 - `?theme=night` — Start immediately in Night mode
 - `?fullscreen=1` — Distraction-free Village mode
-- `?quality=low` / `?links=0` — Reduced post-processing or hidden 3D comm arcs
+- `?quality=auto|low|balanced|high` / `?links=0` — 3D quality preset or hidden 3D comm arcs
+- `?lite=1` — Classic 2D at Low quality for low-spec hardware (also `--lite` on `serve` and `demo`)

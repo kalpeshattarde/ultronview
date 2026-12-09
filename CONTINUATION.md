@@ -1,7 +1,7 @@
 # Session Handoff & Continuation (`CONTINUATION.md`)
 
 > Last synced across **Claude Code (`[claude-code]`)** and **Antigravity (`[antigravity]`)** sessions.
-> Last update: 2026-12-09 `[claude-code]` (added `Content/` and `CLAUDE.md`; see section 1). Before that, 2026-12-06 `[claude-code]`. The repository is **UltronView**: the `ultronview` npm package, MIT-licensed, for solo developers. The conversion (section 7) and opt-in hooks for Claude Code, Cursor, Antigravity and Codex are committed and pushed to `main`. `ultronview@0.1.0` is published on npm from `16ec891` (tag `v0.1.0`). The public page is `https://www.akceleratehq.com/ultronview`; there is no GitHub Pages site.
+> Last update: 2026-12-09 `[claude-code]` (synced the docs with `f1b5ee3`; see section 1). Earlier that day: `Content/` and `CLAUDE.md`. Before that, 2026-12-06 `[claude-code]`. The repository is **UltronView**: the `ultronview` npm package, MIT-licensed, for solo developers. The conversion (section 7) and opt-in hooks for Claude Code, Cursor, Antigravity and Codex are committed and pushed to `main`. `ultronview@0.1.0` is published on npm from `16ec891` (tag `v0.1.0`). The public page is `https://www.akceleratehq.com/ultronview`; there is no GitHub Pages site.
 
 ---
 
@@ -14,11 +14,11 @@
   - Published to npm on 2026-12-06: `ultronview@0.1.0` (`latest`), built from `16ec891`, 52 files. Tag `v0.1.0` marks that commit.
   - Checked in an empty temp folder: `npx --yes ultronview@latest --version` prints `0.1.0`; `npx --yes ultronview@latest demo --no-open` serves the demo village (`GET /state` 200) and writes no hook files.
 - **Tests:**
-  - `30` Vitest files, `454` tests: `453` pass, and `1` is skipped on Windows (the POSIX-only "finds a real executable file on PATH"). Counted on 2026-12-09 at `f1b5ee3`; `AGENTS.md`, `SKILL.md` and `CHANGES.md` still give older counts (the docs-sync item in the enhancement guide).
+  - `30` Vitest files, `454` tests: `453` pass, and `1` is skipped on Windows (the POSIX-only "finds a real executable file on PATH"). Counted on 2026-12-09 at `f1b5ee3`; every doc now gives this count.
   - `npm run format:check` is clean.
   - Blender model: 41 Python tests (`python3 -m unittest discover -s tools/blender/tests`). They were not rerun on 2026-12-05: this machine has no Python, and only the text of `tools/blender/README.md` changed.
 - **`main`:** the newest commits point the README at the project page and remove the Pages workflow (2026-12-06), record the npm release, add opt-in hooks for Cursor, Antigravity and Codex (2026-12-06), then `ffded9e` and `4fa08a2` (the former live demo on GitHub Pages), `71f2420`, `43fbd95` and `91e8e25` (the UltronView conversion, section 7).
-- **`f1b5ee3` (2026-12-07, not yet in `CHANGES.md`):** 3D quality presets (Auto, Low, Balanced, High; `?quality=`), `--lite` / `?lite=1` (Classic 2D for low-spec hardware), and a prebuilt three.js bundle (`public/vendor/three/three-bundle.mjs`, `npm run build:vendor`, `scripts/build-three.mjs`). `three` is now a dev dependency.
+- **`f1b5ee3` (2026-12-07; the docs caught up on 2026-12-09, see `CHANGES.md`):** 3D quality presets (Auto, Low, Balanced, High; `?quality=`), `--lite` / `?lite=1` (Classic 2D for low-spec hardware), and a prebuilt three.js bundle (`public/vendor/three/three-bundle.mjs`, `npm run build:vendor`, `scripts/build-three.mjs`). `three` is now a dev dependency.
 - **Content and Claude guide (2026-12-09 `[claude-code]`):** `Content/` holds the three 47-second launch videos (16:9, 4:5, 9:16; listed in `Content/README.md`) and `Content/CLAUDE-ENHANCEMENT-GUIDE.md` (session checklist, boundaries, ranked backlog, workflow, prompts). The new root `CLAUDE.md` imports `AGENTS.md` and links the guide. npm does not pack `Content/`.
 - **Tests on Windows:** run them with the long form of `TEMP`/`TMP` (`C:\Users\<you>\AppData\Local\Temp`). The 8.3 short form makes one `control-prompt` test compare two spellings of the same folder.
 
@@ -43,8 +43,8 @@ UltronView is free and open source (MIT) for solo developers: watch your own age
 | 2A. Growing villages | Done | 9x9 → 13 → 17 → 21 boards with fixed building tiles, ring landmarks, avenues and terrain in 3D, 2D and the 360° view |
 | 2B. Cross-village flights | Done | The hook and `ultronview emit` send a neighbour's hashed key and relative path; robots fly over, work and fly home |
 | 2C. Command Composer | Done | Side-panel composer, `POST /control/prompt` (runs and scoped runs without a shell, prompt on stdin, `AVW_SESSION`), signed steering notes |
-| 3A. npm package (Track 1) | Done, uncommitted | The `ultronview` package (MIT), the `npx ultronview` commands, the `~/.ultronview` settings folder, `ultronview export`, checklist task counts |
-| 3B. Page and docs (Track 2) | Done, uncommitted | Relative URLs, the read-only showcase mode, UltronView wording in the page and the offline preview, the docs |
+| 3A. npm package (Track 1) | Done | The `ultronview` package (MIT), the `npx ultronview` commands, the `~/.ultronview` settings folder, `ultronview export`, checklist task counts |
+| 3B. Page and docs (Track 2) | Done | Relative URLs, the read-only showcase mode, UltronView wording in the page and the offline preview, the docs |
 
 **Release state.** `ultronview@0.1.0` is on npm and tagged `v0.1.0`, and the project page `https://www.akceleratehq.com/ultronview` and the live demo `https://www.akceleratehq.com/ultronview/demo` are up. npm shows the README of the published version, so its new project-page link reaches npm with the next release.
 

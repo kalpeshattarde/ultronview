@@ -50,5 +50,5 @@ Use this skill when launching, wiring up, customizing, or modifying UltronView (
    ```powershell
    npm run format:check; if ($LASTEXITCODE -eq 0) { npm test }
    ```
-   All `30` test files (`443` tests) and Prettier checks must pass cleanly before committing.
+   All `30` test files (`454` tests, 1 skipped on Windows) and Prettier checks must pass cleanly before committing. If `public/scene3d.mjs` starts using a new three.js API, run `npm run build:vendor` first.
 6. Keep `POST /control/prompt` safe: `spawn` with an argument array and `shell: false`, the prompt on stdin, a registered village root only, and never log or store the command (see `AGENTS.md`).

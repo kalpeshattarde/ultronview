@@ -19,7 +19,8 @@ ultronview / ultronview serve / ultronview ensure (bin/avw.mjs; `avw` is the sam
         ├── registers live project keys in `avw-instances.json`
         ├── runs initial `scanRepo` [src/repo-scan.mjs] + `profileProject` [src/project-profile.mjs]
         ├── starts demo loop [src/demo.mjs] when `--demo` is set
-        └── streams SSE deltas on `GET /stream` & serves static assets + `/vendor/three/`
+        ├── rescans one at a time (every 60 s while no page is open), reusing task counts until a tasks file changes
+        └── streams SSE deltas on `GET /stream` & serves static assets (gzipped, cached in memory) + `/vendor/three/`
 
 ultronview export (bin/avw.mjs → exportStaticSite in src/export.mjs): section 7
 ```
@@ -38,7 +39,7 @@ ultronview export (bin/avw.mjs → exportStaticSite in src/export.mjs): section 
 | `GET /fleet/messages` | Filters fleet messages by `to`, `since`, `limit`, `thread`, `members` |
 | `POST /fleet/messages` | Validates & appends messages to `fleet/messages.jsonl` (`src/board.mjs`), broadcasts updates |
 | `GET /contract.mjs` | Dynamically generated project contract descriptor (`STATIC_SNAPSHOT = false` from the live server) |
-| `GET /vendor/three/*` | Serves allowlisted vendored Three.js files, with bare `"three"` imports rewritten to relative URLs (`rewriteThreeImports`) |
+| `GET /vendor/three/*` | Serves the prebuilt `three-bundle.mjs` and `LICENSE` from `public/vendor/three/`; a module missing there comes from `node_modules/three` (allowlisted), with bare `"three"` imports rewritten to relative URLs (`rewriteThreeImports`) |
 
 The page asks for every one of these with a relative URL (`./state`, `./stream`, `./control/*`, `./contract.mjs`, `./vendor/three/...`, `./models/...`), so the same files work at a domain's root and under a sub-path.
 
@@ -144,7 +145,8 @@ ultronview export [--project <path> ...] [--out dist] [--demo]      (bin/avw.mjs
         ├── publishableSnapshot: project keys → exportKey, secret-like text and local paths
         │     → "[hidden]"; a local path in the contract or an object key stops the export
         ├── page files from public/ (.html .css .mjs .js .svg .png .glb)
-        ├── collectThreeModules: only the three.js modules the page imports, bare "three" rewritten
+        ├── the prebuilt vendor/three/three-bundle.mjs travels with the page files; collectThreeModules
+        │     copies only modules the bundle folder lacks from node_modules/three, bare "three" rewritten
         └── writes .ultronview-export, the page, vendor/three/..., contract.mjs (STATIC_SNAPSHOT = true),
               state.json and .nojekyll
 ```

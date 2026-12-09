@@ -218,7 +218,8 @@ Useful URL query parameters when opening `http://127.0.0.1:4319`:
 - `?view=agents` or `?view=fleet` — open directly on the Agents Org Chart or Fleet view
 - `?render=2d` — switch to Classic 2D isometric canvas mode
 - `?theme=night` — enable Night mode with lit windows, lanterns, bloom, and stars
-- `?quality=low` / `?links=0` — reduce GPU post-processing or hide 3D agent communication arcs
+- `?quality=auto|low|balanced|high` / `?links=0` — pick a 3D quality preset or hide 3D agent communication arcs
+- `?lite=1` — start in Classic 2D at Low quality on low-spec hardware (also `--lite` on `serve` and `demo`)
 
 ---
 

@@ -21,12 +21,13 @@ Watch AI coding assistants (Claude Code, Antigravity, ChatGPT/Codex, Gemini, Cur
 
 | Component | Technology | Notes |
 | :--- | :--- | :--- |
-| **Runtime** | Node.js `>=22.0.0` (ESM `"type": "module"`) | Zero runtime dependencies other than `three` |
-| **3D Engine** | Three.js `^0.187.0` | The page imports `./vendor/three/...` (relative); the server and the exporter rewrite bare `three` imports (`rewriteThreeImports` in `src/server.mjs`) |
+| **Runtime** | Node.js `>=22.0.0` (ESM `"type": "module"`) | No runtime npm dependencies: `three`, `rolldown`, `vitest` and `prettier` are dev dependencies |
+| **3D Engine** | Three.js `^0.187.0` | `public/scene3d.mjs` imports one prebuilt, tree-shaken bundle, `./vendor/three/three-bundle.mjs` (relative), built by `npm run build:vendor` (`scripts/build-three.mjs`, rolldown) and committed with three's `LICENSE`. The server serves `public/vendor/three/` first and falls back to `node_modules/three` (bare `three` imports rewritten by `rewriteThreeImports`) only for a module the bundle folder lacks |
+| **3D quality** | `QUALITY_SETTINGS` and `resolveSceneSettings` in `public/render-model.mjs` | Presets Auto, Low, Balanced (`medium`) and High; `?quality=`, `?lite=1` (Classic 2D at Low) and per-setting overrides stored in `localStorage` (`avw-quality`, `avw-3d-prefs`). Auto starts at Low on software WebGL and steps down after 30 frames slower than 45 ms |
 | **2D Fallback & Previews** | HTML5 Canvas 2D (`public/scene.mjs`, `examples/village-preview.html`) | Works with `?render=2d` or zero-server `file://` |
-| **HTTP & Realtime** | `node:http` + Server-Sent Events (`/stream`) | `127.0.0.1` only; max 10 SSE clients; no external network calls |
+| **HTTP & Realtime** | `node:http` + Server-Sent Events (`/stream`) | `127.0.0.1` only; max 10 SSE clients; no external network calls. Responses of 1 KB or more are gzipped when the browser accepts it; static files are cached in memory (64 entries, keyed by modified time); the state's JSON and SSE frame are built once per change. Repo scans run one at a time, every 60 s while no page is open, and reuse the task counts until a tasks file changes |
 | **Robot model** | Binary glTF `public/models/prime_unit.glb` (`model/gltf-binary`) | Built in Blender by `tools/blender/`; about 1 MB, no textures, `KHR_mesh_quantization`; loaded with the vendored `GLTFLoader` |
-| **Testing & Style** | Vitest `^5.1.2`, Prettier `^3.10.1` | 30 test files, 451 tests, Node-only test environment |
+| **Testing & Style** | Vitest `^5.1.2`, Prettier `^3.10.1` | 30 test files, 454 tests, Node-only test environment |
 
 ---
 
@@ -97,7 +98,7 @@ UltronView is MIT-licensed (`LICENSE`) and published to npm as `ultronview`, wit
 | :--- | :--- |
 | `index.html`, `village.css`, `*.mjs`, `*.js`, `*.svg` | The village page, as `public/` has it |
 | `models/prime_unit.glb` | The Prime unit robot |
-| `vendor/three/...` | Only the three.js modules the page imports, with bare `three` imports rewritten to relative URLs |
+| `vendor/three/three-bundle.mjs`, `vendor/three/LICENSE` | The prebuilt three.js bundle from `public/vendor/three/` and its license. A module the page imports that the bundle folder lacks is copied from `node_modules/three`, with bare `three` imports rewritten to relative URLs |
 | `contract.mjs` | The config module, with `STATIC_SNAPSHOT = true` |
 | `state.json` | One public snapshot of the village (`createVillageServer().snapshot()`; with `--demo`, `SNAPSHOT_DEMO_MS` into the demo loop) |
 | `.nojekyll`, `.ultronview-export` | GitHub Pages serves every file; the marker lets a later export write into the folder again |

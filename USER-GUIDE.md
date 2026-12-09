@@ -31,6 +31,9 @@ npx ultronview quickstart --dir ../my-project
 
 # Combine multiple projects as connected neighbour villages:
 npx ultronview serve --project ../frontend --project ../backend --demo
+
+# On an older laptop or a computer without a graphics card, start in the light Classic 2D view:
+npx ultronview demo --lite
 ```
 *(After `npm install -g ultronview`, use `ultronview`, or the short `avw`, in place of `npx ultronview`. There is no license key.)*
 
@@ -49,7 +52,18 @@ npx ultronview serve --project ../frontend --project ../backend --demo
 
 ## 3. Navigation & Camera Controls
 
-The camera buttons sit on the map (top left). **View options** (bottom left) switches between Realistic 3D and Classic 2D, sets quality and toggles agent links. **Controls** lists every gesture and key for the current view.
+The camera buttons sit on the map (top left). **View options** (bottom left) switches between Realistic 3D and Classic 2D, sets the 3D quality and toggles agent links. **Controls** lists every gesture and key for the current view.
+
+**3D quality.** The **Quality** button next to View options cycles four presets. This browser remembers the one you pick, and `?quality=` in the address sets it for one visit.
+
+| Preset | What you get |
+| :--- | :--- |
+| **Auto** (default) | Picks Low, Balanced or High from your hardware, and steps down by itself when frames run slow |
+| **Low** | The classic robots, no shadows or bloom, 30 FPS cap. Best for integrated graphics |
+| **Balanced** (`?quality=balanced`) | Prime units with soft shadows, no bloom, 30 FPS cap |
+| **High** | Prime units, bloom, particles and 2048 px shadows at 60 FPS |
+
+Under **View options** you can also set the robot style, the frame-rate cap, shadows, bloom, particles, agent links and **Reduce motion** one at a time; the Quality button then reads **Custom** until you pick a preset again. **Lite mode** (`--lite` on the command, or `?lite=1`) opens Classic 2D at Low quality.
 
 | Action / Key | Effect |
 | :--- | :--- |
@@ -150,3 +164,9 @@ If the robot you picked leaves the village before you send, the box keeps it as 
 - **A link on a website or in a chat.** A `http://127.0.0.1:...` link opens the reader's own computer, so it works only for someone already running UltronView there, and never on a phone. To show your village to other people, share an exported showcase (section 7), or point them to `npx ultronview demo`.
 
 A village page that is already open keeps trying. While UltronView is stopped it shows sample data, with a note that the village server is not running, and it goes live again by itself when you start UltronView on the same port.
+
+### The 3D village is slow or the fan spins up
+
+- Click **Quality** on the map until it reads **Low** (or open the page with `?quality=low`). Low caps the frame rate at 30 and turns off shadows, bloom and particles.
+- **Auto** steps down by itself after a run of slow frames, and starts at Low when the browser draws WebGL in software.
+- On a computer without a graphics card, start with `--lite` (`npx ultronview --lite`, `npx ultronview demo --lite`) for the Classic 2D view, or switch to **Classic 2D** under **View options**.
