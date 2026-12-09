@@ -12,6 +12,7 @@ ultronview/
 ├── AGENTS.md                    # Primary engineering rules for all AI coding assistants
 ├── APP-FLOWS.md                 # End-to-end boot, telemetry, profiling, 3D/2D & Agents tab flows
 ├── CHANGES.md                   # Cross-session changelog ([claude-code] & [antigravity])
+├── CLAUDE.md                    # Claude Code rules extending AGENTS.md (links the enhancement guide)
 ├── CONTEXT.md                   # Architecture, stack, schema & security snapshot
 ├── CONTINUATION.md              # Session handoff status & workspace notes
 ├── GEMINI.md                    # Antigravity & Gemini CLI rules extending AGENTS.md
@@ -24,12 +25,22 @@ ultronview/
 ├── SKILL.md                     # Agent skill instructions for running and extending UltronView
 ├── USER-GUIDE.md                # End-user guide for UI views, controls, config & troubleshooting
 ├── VALIDATION-REPORT.md         # Verified test, formatting & headless browser checks
-├── package.json                 # npm package "ultronview" (MIT), `ultronview`/`avw` bins, packed `files`, scripts
-├── package-lock.json            # Exact npm lockfile (`three`, `vitest`, `prettier`)
+├── package.json                 # npm package "ultronview" (MIT), `ultronview`/`avw` bins, packed `files`, scripts (`build:vendor`)
+├── package-lock.json            # Exact npm lockfile (dev only: `three`, `rolldown`, `vitest`, `prettier`)
 ├── vitest.config.mts            # Vitest config (includes test/**/*.test.ts, Node environment, 20s timeout)
+│
+├── Content/                     # Launch media & Claude guide (not packed to npm, not formatted by Prettier)
+│   ├── README.md                # Media index: aspect, size, length & where each video goes; folder rules
+│   ├── CLAUDE-ENHANCEMENT-GUIDE.md # Session checklist, boundaries, ranked backlog, workflow, prompts, definition of done
+│   ├── ultronview-launch-16x9.mp4 # 47 s launch video, 1920x1080 (YouTube, X, LinkedIn, project page)
+│   ├── ultronview-launch-4x5.mp4  # 47 s launch video, 1080x1350 (Instagram & LinkedIn feed)
+│   └── ultronview-launch-9x16.mp4 # 47 s launch video, 1080x1920 (Shorts, Reels, TikTok, Stories)
 │
 ├── bin/
 │   └── avw.mjs                  # CLI `ultronview` / `avw` (bare = watch this folder; `demo`, `quickstart`, `serve`, `export`, `ensure`, `list`, `hooks`, `proxy`, `emit`, `msg`, `prompt`, `help`, `--version`)
+│
+├── scripts/
+│   └── build-three.mjs          # `npm run build:vendor`: tree-shaken three.js bundle (rolldown) -> public/vendor/three/three-bundle.mjs
 │
 ├── src/                         # Node 22+ backend & CLI runtime (no external runtime deps except three)
 │   ├── board.mjs                # Fleet message validation, secret filter, JSONL persistence, coverage reader
@@ -76,6 +87,7 @@ ultronview/
 │   ├── scene.mjs                # Classic 2D Canvas renderer (`?render=2d`), robots, Day/Night & zoom
 │   ├── scene3d-model.mjs        # Pure 3D coordinates, camera presets, android poses, trips & action clips
 │   ├── scene3d.mjs              # Three.js 3D world, Prime unit robots (procedural classic fallback), 360° view, animations & links
+│   ├── vendor/three/            # three-bundle.mjs (the three.js APIs scene3d.mjs uses, prebuilt) & three's LICENSE
 │   ├── village.css              # Complete `hsl()` Day/Night/Fullscreen/Org-Chart responsive styling
 │   └── village.mjs              # Client state store, SSE listener (or a showcase's one `state.json`), camera/keyboard/UI controller
 │
@@ -114,7 +126,7 @@ ultronview/
 │       ├── test_geometry.py     # Vectors, skull frame, curves & frames
 │       └── test_web.py          # Loft, layout, budget & glb writer
 │
-└── test/                        # Vitest suite (30 files, 451 tests)
+└── test/                        # Vitest suite (30 files, 454 tests)
     ├── agents.test.ts
     ├── board.test.ts
     ├── cli-serve.test.ts        # Full CLI end-to-end spawn & HTTP/hooks verification, and starting through npm-style links

@@ -1,0 +1,29 @@
+# UltronView Content (`Content/`)
+
+Launch media for UltronView, plus the guide Claude Code follows when it improves the project.
+
+Nothing in this folder is part of the app. npm leaves it out, because `package.json` `files` lists only `bin/`, `src/`, `public/`, three `examples/` files, `LICENSE`, `README.md` and `PROMPTS.md`. Prettier skips it too: `*.md` is in `.prettierignore`, and the format globs do not cover `Content/`.
+
+---
+
+## Files
+
+| File | Aspect | Size (px) | Length | File size | Where to use it |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `ultronview-launch-16x9.mp4` | 16:9 landscape | 1920 x 1080 | 47 s | 33.6 MB | YouTube, X, LinkedIn video posts, the project page hero, GitHub release notes |
+| `ultronview-launch-4x5.mp4` | 4:5 portrait | 1080 x 1350 | 47 s | 22.5 MB | Instagram and LinkedIn feed posts |
+| `ultronview-launch-9x16.mp4` | 9:16 vertical | 1080 x 1920 | 47 s | 29.1 MB | YouTube Shorts, Instagram Reels, TikTok, Stories |
+| `CLAUDE-ENHANCEMENT-GUIDE.md` | | | | | How Claude Code sessions should improve UltronView: boundaries, a ranked backlog, the workflow and ready prompts |
+
+The project page (`https://www.akceleratehq.com/ultronview`) still shows the earlier 25-second video. These 47-second cuts are the new launch set.
+
+---
+
+## Rules for This Folder
+
+- **Size:** GitHub rejects files over 100 MB and warns above 50 MB. Keep each video under 50 MB. Re-encode a new cut before you commit it rather than reaching for Git LFS.
+- **Not in the README:** link a video from the README or the project page with a hosted URL (YouTube, the website repository). A video in the README would not ship to npm, and a relative link to it would break on npmjs.com.
+- **Wording:** captions, titles and post copy follow `AGENTS.md` rule 6: say "UltronView" and "Prime unit", and use no Marvel or comic-book references.
+- **Claims:** post copy describes UltronView as it is: local only (`127.0.0.1`), MIT, for solo developers, with opt-in hooks and an opt-in usage proxy. Do not promise team features, logins or cloud sync (`AGENTS.md` rule 7).
+- **Naming:** `ultronview-<what>-<aspect>.mp4`, with the aspect as `16x9`, `4x5` or `9x16`. Add each new file to the table above.
+- **Scratch files:** keep raw recordings, WhatsApp exports and drafts out of the repository.
