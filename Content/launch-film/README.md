@@ -16,7 +16,7 @@ The 4:5 and 9:16 films are sub-projects, because HyperFrames allows one root com
 
 Kept: the compositions, `tools/`, `voiceover.json`, the fonts (`assets/fonts/`, SIL OFL), the sound effects (`assets/sfx/`, Pixabay Content License, see `assets/sfx/CREDITS.md`) and the voice files (`assets/voice/`).
 
-Not kept (`.gitignore`): `assets/footage/` (the recordings and clips, about 250 MB), the `feed-4x5/assets` and `vertical-9x16/assets` junctions, `renders/` and `.hyperframes/`. Raw takes (one JPEG per captured frame) live in a scratch folder and are never committed.
+Not kept (`.gitignore`): `assets/footage/` (the recordings and clips, about 250 MB), the `feed-4x5/assets` and `vertical-9x16/assets` junctions, `renders/`, `.hyperframes/`, and the Studio preview's caches (`.transcode-cache/`, `.waveform-cache/`). Raw takes (one JPEG per captured frame) live in a scratch folder and are never committed.
 
 ---
 

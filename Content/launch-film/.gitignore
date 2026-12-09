@@ -4,6 +4,9 @@ assets/footage/
 renders/
 .hyperframes/
 node_modules/
+# Caches the Studio preview rebuilds: footage proxies and audio waveforms
+.transcode-cache/
+.waveform-cache/
 # Links to ../assets made by tools/build-film.mjs
 feed-4x5/assets
 vertical-9x16/assets
