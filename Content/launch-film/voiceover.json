@@ -1,0 +1,21 @@
+{
+  "voice": "am_michael",
+  "speed": 1.05,
+  "note": "Local Kokoro-82M voice (npx hyperframes tts). 'say' is what the voice reads, spelled for the speech model; the on-screen plate text lives in tools/build-film.mjs (COPY). Run: node tools/voice.mjs",
+  "lines": [
+    { "id": "hook", "say": "Two of my AI agents just edited the same file." },
+    { "id": "caught", "say": "Ultron View caught it the moment it happened." },
+    { "id": "wide", "say": "My repo is a village. Every folder is a building." },
+    { "id": "robots", "say": "Every agent is a robot. Claude Code, Codex, Cursor, Antigravity, Gemini." },
+    { "id": "loop", "say": "Then my lead agent got stuck in a loop." },
+    { "id": "hold", "say": "So it held the next tool call, until I chose. Approve, or block." },
+    { "id": "steer", "say": "Then I told it what to do instead." },
+    { "id": "pano", "say": "I can stand in the street, and look around." },
+    { "id": "neighbors", "say": "Two repos? The robots fly between them." },
+    { "id": "agents", "say": "I see who leads, and who is talking to whom." },
+    { "id": "privacy", "say": "It runs only on your machine. No account. No telemetry. M I T licensed." },
+    { "id": "exportLine", "say": "And one command turns it into a page anyone can open." },
+    { "id": "claim", "say": "Stop guessing what your coding agents are touching." },
+    { "id": "cta", "say": "Try it now. N P X, Ultron View, demo." }
+  ]
+}

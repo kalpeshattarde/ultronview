@@ -1,0 +1,13 @@
+[
+  {"out": "assets/footage/clips/hook.mp4", "take": "B", "from": 2.4, "to": 4.65, "speed": 1, "why": "Codex and backend-mechanic both edit schema.sql: the conflict beam, at real speed"},
+  {"out": "assets/footage/clips/caught.mp4", "take": "B", "from": 22.25, "to": 24.95, "speed": 0.66, "why": "the next loop's conflict lands; the film cuts away at 3.85 s, before a 96 ms gap"},
+  {"out": "assets/footage/clips/wide.mp4", "take": "B", "from": 5, "to": 8.75, "speed": 1, "why": "the whole village by day, after the conflict banner has gone"},
+  {"out": "assets/footage/clips/claim2.mp4", "take": "B", "from": 18.86, "to": 22.05, "speed": 0.9, "why": "a new loop starts after the reset; starts past the 18.2-18.86 s capture gaps"},
+  {"out": "assets/footage/clips/robotsB.mp4", "take": "follow", "from": 2.65, "to": 5, "speed": 0.8, "why": "the first follow take, after the Conflict banner and before it clears: the lead at the Docs temple"},
+  {"out": "assets/footage/clips/robotsA.mp4", "take": "follow2", "from": 0.05, "to": 2.55, "speed": 0.85, "why": "robots materialise at Town Square and the lead flies to the Docs temple; ends before the Conflict banner (2.6 s)"},
+  {"out": "assets/footage/clips/loop2.mp4", "take": "ui-day", "from": 5.16, "to": 11.6, "speed": 0.92, "why": "the Loop banner (at 5.13 s of the take), then Needs approval 1.93 s into the clip, held until the reset"},
+  {"out": "assets/footage/clips/privacy.mp4", "take": "ui-day", "from": 1.3, "to": 5.05, "speed": 0.68, "why": "builders at work by day: after a 233 ms capture gap at 0.79 s, before the Loop banner at 5.13 s"},
+  {"out": "assets/footage/clips/agents.mp4", "take": "agents", "from": 0, "to": 2.2, "speed": 0.72, "why": "the full org chart, before the loop resets and the chart empties at 2.23 s"},
+  {"out": "assets/footage/clips/vwide.mp4", "take": "v-cycle", "from": 8.2, "to": 10.85, "speed": 0.72, "why": "portrait village by day, between the take's dense-capture start (8.2 s) and the Loop banner"},
+  {"out": "assets/footage/clips/vloop.mp4", "take": "v-cycle", "from": 10.9, "to": 12.64, "speed": 0.7, "why": "portrait: the Loop banner, before Needs approval at 12.67 s"}
+]

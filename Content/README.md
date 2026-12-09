@@ -10,12 +10,14 @@ Nothing in this folder is part of the app. npm leaves it out, because `package.j
 
 | File | Aspect | Size (px) | Length | File size | Where to use it |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ultronview-launch-16x9.mp4` | 16:9 landscape | 1920 x 1080 | 47 s | 33.6 MB | YouTube, X, LinkedIn video posts, the project page hero, GitHub release notes |
-| `ultronview-launch-4x5.mp4` | 4:5 portrait | 1080 x 1350 | 47 s | 22.5 MB | Instagram and LinkedIn feed posts |
-| `ultronview-launch-9x16.mp4` | 9:16 vertical | 1080 x 1920 | 47 s | 29.1 MB | YouTube Shorts, Instagram Reels, TikTok, Stories |
+| `ultronview-launch-16x9.mp4` | 16:9 landscape | 1920 x 1080 | 52 s | 35.1 MB | X and Reddit posts, YouTube, LinkedIn, the project page hero, GitHub release notes |
+| `ultronview-launch-4x5.mp4` | 4:5 portrait | 1080 x 1350 | 52 s | 35.0 MB | X and Reddit mobile feeds, Instagram and LinkedIn feed posts |
+| `ultronview-launch-9x16.mp4` | 9:16 vertical | 1080 x 1920 | 45 s | 29.9 MB | YouTube Shorts, Instagram Reels, TikTok, Stories |
+| `brand/` | | | | | The U mark, logo, icon, favicon, banners and palette, with usage rules (`brand/README.md`) |
+| `launch-film/` | | | | | The HyperFrames source of the three videos: recorder, voiceover script, compositions (`launch-film/README.md`) |
 | `CLAUDE-ENHANCEMENT-GUIDE.md` | | | | | How Claude Code sessions should improve UltronView: boundaries, a ranked backlog, the workflow and ready prompts |
 
-The project page (`https://www.akceleratehq.com/ultronview`) still shows the earlier 25-second video. These 47-second cuts are the new launch set.
+The three videos have a male voiceover and burned-in captions, so they read with the sound off. They replace the 47-second set, and all fit X's 2:20 limit for accounts without Premium. The project page (`https://www.akceleratehq.com/ultronview`) still shows the earlier 25-second video.
 
 ---
 

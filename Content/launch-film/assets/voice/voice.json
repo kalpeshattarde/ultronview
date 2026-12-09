@@ -1,0 +1,114 @@
+{
+  "hook": {
+    "file": "assets/voice/hook.wav",
+    "dur": 4.25,
+    "start": 0.369,
+    "end": 3.674,
+    "lufs": -16.3,
+    "peak": -1.8
+  },
+  "caught": {
+    "file": "assets/voice/caught.wav",
+    "dur": 3.325,
+    "start": 0.315,
+    "end": 2.791,
+    "lufs": -16.3,
+    "peak": -1.9
+  },
+  "wide": {
+    "file": "assets/voice/wide.wav",
+    "dur": 4.025,
+    "start": 0.388,
+    "end": 3.491,
+    "lufs": -16.4,
+    "peak": -1.9
+  },
+  "robots": {
+    "file": "assets/voice/robots.wav",
+    "dur": 6.425,
+    "start": 0.401,
+    "end": 5.856,
+    "lufs": -16.2,
+    "peak": -1.6
+  },
+  "loop": {
+    "file": "assets/voice/loop.wav",
+    "dur": 2.975,
+    "start": 0.405,
+    "end": 2.471,
+    "lufs": -16.2,
+    "peak": -1.6
+  },
+  "hold": {
+    "file": "assets/voice/hold.wav",
+    "dur": 4.875,
+    "start": 0.353,
+    "end": 4.358,
+    "lufs": -16.4,
+    "peak": -1.5
+  },
+  "steer": {
+    "file": "assets/voice/steer.wav",
+    "dur": 2.9,
+    "start": 0.388,
+    "end": 2.37,
+    "lufs": -16.2,
+    "peak": -1.6
+  },
+  "pano": {
+    "file": "assets/voice/pano.wav",
+    "dur": 3.125,
+    "start": 0.337,
+    "end": 2.59,
+    "lufs": -15.8,
+    "peak": -1.5
+  },
+  "neighbors": {
+    "file": "assets/voice/neighbors.wav",
+    "dur": 3.55,
+    "start": 0.369,
+    "end": 3.019,
+    "lufs": -16.2,
+    "peak": -1.4
+  },
+  "agents": {
+    "file": "assets/voice/agents.wav",
+    "dur": 3.525,
+    "start": 0.34,
+    "end": 2.963,
+    "lufs": -16.3,
+    "peak": -1.7
+  },
+  "privacy": {
+    "file": "assets/voice/privacy.wav",
+    "dur": 6,
+    "start": 0.408,
+    "end": 5.527,
+    "lufs": -16.4,
+    "peak": -1.5
+  },
+  "exportLine": {
+    "file": "assets/voice/exportLine.wav",
+    "dur": 4.275,
+    "start": 0.341,
+    "end": 3.691,
+    "lufs": -16.4,
+    "peak": -1.9
+  },
+  "claim": {
+    "file": "assets/voice/claim.wav",
+    "dur": 3.575,
+    "start": 0.371,
+    "end": 3.028,
+    "lufs": -16.1,
+    "peak": -1.8
+  },
+  "cta": {
+    "file": "assets/voice/cta.wav",
+    "dur": 4.025,
+    "start": 0.356,
+    "end": 3.471,
+    "lufs": -16,
+    "peak": -1.3
+  }
+}

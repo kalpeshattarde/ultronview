@@ -32,9 +32,16 @@ ultronview/
 ├── Content/                     # Launch media & Claude guide (not packed to npm, not formatted by Prettier)
 │   ├── README.md                # Media index: aspect, size, length & where each video goes; folder rules
 │   ├── CLAUDE-ENHANCEMENT-GUIDE.md # Session checklist, boundaries, ranked backlog, workflow, prompts, definition of done
-│   ├── ultronview-launch-16x9.mp4 # 47 s launch video, 1920x1080 (YouTube, X, LinkedIn, project page)
-│   ├── ultronview-launch-4x5.mp4  # 47 s launch video, 1080x1350 (Instagram & LinkedIn feed)
-│   └── ultronview-launch-9x16.mp4 # 47 s launch video, 1080x1920 (Shorts, Reels, TikTok, Stories)
+│   ├── ultronview-launch-16x9.mp4 # 52 s launch film with voiceover, 1920x1080 (X, Reddit, YouTube, LinkedIn, project page)
+│   ├── ultronview-launch-4x5.mp4  # 52 s launch film with voiceover, 1080x1350 (X and Reddit mobile feed, Instagram, LinkedIn)
+│   ├── ultronview-launch-9x16.mp4 # 45 s launch film with voiceover, 1080x1920 (Shorts, Reels, TikTok, Stories)
+│   ├── brand/                   # U mark, logo, icon & favicon (SVG, PNG, ICO), banners, palette; README (usage rules); build-brand.mjs renders the PNGs
+│   └── launch-film/             # HyperFrames source of the three films: index.html (16:9, generated), SPEC, STORYLINES, REVIEW, voiceover script
+│       ├── feed-4x5/            # 4:5 sub-project: generated index.html, meta.json; assets/ is a junction made by build-film.mjs
+│       ├── vertical-9x16/       # 9:16 sub-project, same layout
+│       ├── tools/               # build-film.mjs (shots + voice timing → HTML), voice.mjs (local Kokoro voice), make-clips.mjs + clips.json
+│       │   └── record/          # Slow-clock recorder: slowclock.mjs, record-shots.mjs, record-takes.mjs (phase-aligned), process.mjs, segment.mjs, gaps.mjs
+│       └── assets/              # fonts (OFL), sfx (Pixabay), voice (generated WAVs); footage/ is not committed
 │
 ├── bin/
 │   └── avw.mjs                  # CLI `ultronview` / `avw` (bare = watch this folder; `demo`, `quickstart`, `serve`, `export`, `ensure`, `list`, `hooks`, `proxy`, `emit`, `msg`, `prompt`, `help`, `--version`)

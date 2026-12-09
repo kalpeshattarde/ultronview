@@ -4,6 +4,19 @@ Chronological record of work across both **Claude Code (`[claude-code]`)** and *
 
 ---
 
+## Launch Films with a Voiceover, the Brand Kit and the Films' Source (`[claude-code]`, 2026-12-09)
+- **Videos:** new cuts of `Content/ultronview-launch-16x9.mp4`, `-4x5.mp4` and `-9x16.mp4`: 52 s, 52 s and 45 s, with a male voiceover (Kokoro-82M `am_michael`, made locally), four Pixabay sound effects and no music. They replace the 47-second set. Sizes: 35.1 MB, 35.0 MB and 29.9 MB (video capped at 6 Mbps; HyperFrames 0.10.27).
+- **No stutter:** the footage was re-recorded through a slow clock (`Content/launch-film/tools/record/`). Every window plays real demo time, and its worst held frame is under 70 ms (`gaps.mjs`). freezedetect (n=0.002, d=0.25) finds no frozen run in any of the three before the end card, where only the pauses between its build steps and its final hold register. All three mixes measure -13.1 LUFS with true peaks at -1.0 dBTP. The earlier 16:9 had 29 frozen runs, 12.6 s of its 47 s, including the first 2.1 s.
+- **Source:** `Content/launch-film/` is the HyperFrames project. `tools/build-film.mjs` generates the three compositions (the 4:5 and 9:16 ones are sub-projects) from the shot list and the measured voice lines. See `SPEC.md`, `STORYLINES.md`, `REVIEW.md` and `README.md` (the pipeline). Footage, renders and the asset junctions are git-ignored.
+- **Brand kit:** `Content/brand/` holds:
+  - the U mark, the logo and the icon (SVG, and 512 and 180 px PNG);
+  - the favicon (SVG and ICO);
+  - the GitHub social preview (1280 x 640) and the X header (1500 x 500), both built on a real 4K frame of the demo by `build-brand.mjs`;
+  - `palette.json` and the usage rules.
+
+  `public/favicon.svg` is the new mark.
+- **Tests:** 30 Vitest files, 454 tests (453 pass, 1 skipped on Windows); `npm run format:check` clean. No app code changed.
+
 ## Docs Synced with `f1b5ee3`; Claude Guide and Launch Videos (`[claude-code]`, 2026-12-09)
 - **Docs sync (the guide's P1 item):** README, USER-GUIDE, CONTEXT, MEMORY, AGENTS, SKILL, APP-FLOWS, AGENT-SETUP, PROMPT-GUIDE, PROMPTS and VALIDATION-REPORT now describe the quality presets, `--lite`, the prebuilt three.js bundle and `npm run build:vendor`, and give the current test count. The USER-GUIDE gains a "3D village is slow" troubleshooting entry, and MEMORY a note on bundle drift.
 - **Claude guide:** `CLAUDE.md` (imports `AGENTS.md`) and `Content/CLAUDE-ENHANCEMENT-GUIDE.md` (session checklist, boundaries, ranked backlog, workflow, prompts, definition of done), committed in `b654a62` with the three 47-second launch videos in `Content/` (16:9, 4:5, 9:16; listed in `Content/README.md`).
