@@ -32,7 +32,7 @@ An isometric **U** built from blocks, like the buildings in the village: a steel
 - **Clear space:** keep one block's height (the height of the crimson floor) free on every side.
 - **Smallest size:** the full mark down to 24 px tall. Below that, use `favicon.svg`, which drops the four groove lines.
 - **Grounds:** light versions on `#E8ECF1` or white; on-dark versions on `#141922`. On footage, put the mark on a plate (below), never straight on the picture.
-- **Do not:** recolour it, swap the crimson floor to another block, rotate or skew it, outline it, add a glow, gradient, bevel or drop shadow, or dock it in a corner of a video as a watermark.
+- **Do not:** recolour it, swap the crimson floor to another block, rotate or skew it, outline it, add a glow, gradient, bevel or drop shadow, or dock it in a corner of a video as a watermark. The one exception is the owner's name badge on the launch films (the mark and the name on a ground plate, see `Content/README.md`).
 
 ---
 
